@@ -14,6 +14,12 @@ export class CreateClubDto {
   acceptDpa!: boolean;
 }
 
+export class EditClubDto {
+  @Transform(trim)
+  @Length(2, 200)
+  name!: string;
+}
+
 export class EditSettingsDto {
   @IsOptional()
   @IsBoolean()

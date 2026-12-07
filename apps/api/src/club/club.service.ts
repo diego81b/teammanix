@@ -10,11 +10,17 @@ import { AccessRole } from '../entities/access-role.entity';
 import { Club } from '../entities/club.entity';
 import { StaffRole } from '../entities/staff-role.entity';
 import { User } from '../entities/user.entity';
+import type { AuthContext } from '../common/auth-context';
 import { signerOf } from '../auth/acceptance.rules';
 import { AuthService, SessionDto } from '../auth/auth.service';
 import { DEFAULT_STAFF_ROLES, nameKey } from '../staff-roles/staff-role.rules';
-import type { CreateClubDto } from './dto';
+import type { CreateClubDto, EditClubDto } from './dto';
 import { detachAccount } from './detach-account';
+
+export interface ClubDto {
+  id: string;
+  name: string;
+}
 
 @Injectable()
 export class ClubService {
@@ -38,6 +44,14 @@ export class ClubService {
     });
     await this.audit.register({ action: AuditAction.CLUB_CREATED, userId, clubId: club.id, entity: 'Club', entityId: club.id });
     return this.auth.session(user, club.id);
+  }
+
+  /** Renames the active club. The target comes only from the auth context, `Club` has no tenant filter. */
+  async rename(a: AuthContext, dto: EditClubDto): Promise<ClubDto> {
+    const club = await this.em.findOneOrFail(Club, a.clubId as string);
+    club.name = dto.name;
+    await this.em.flush();
+    return { id: club.id, name: club.name };
   }
 
   /**
