@@ -9,9 +9,9 @@
 
     <template v-if="data">
       <div class="space-y-3">
-        <NuxtLink :to="`/calendar/${seasonId}`" class="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-default">
+        <NuxtLink :to="back.to" class="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-default">
           <UIcon name="i-tm-chevron-left" class="size-4" aria-hidden="true" />
-          {{ $t('teamAbsences.toCalendar') }}
+          {{ $t(back.label) }}
         </NuxtLink>
         <div>
           <h1>{{ $t('teamAbsences.title') }}</h1>
@@ -62,8 +62,12 @@ import { fullName } from '~/utils/roster'
 const { t, locale } = useI18n()
 const route = useRoute()
 const seasonId = computed(() => String(route.params.seasonId))
+const session = useSessionStore()
 const absences = useAbsences()
 const calendar = useCalendar()
+const back = computed(() => session.isAdmin
+  ? { to: `/seasons/${seasonId.value}`, label: 'events.backToSeason' }
+  : { to: `/calendar/${seasonId.value}`, label: 'teamAbsences.toCalendar' })
 
 const { data, loading, error, reload: load } = useLoad(async () => {
   const [rows, seasons] = await Promise.all([absences.ofSeason(seasonId.value), calendar.seasons()])
