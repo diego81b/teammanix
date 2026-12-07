@@ -13,7 +13,8 @@ test('registration, email verification, login, club creation', async ({ page }) 
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Crea la società' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Ciao, Ada' })).toBeVisible()
+  await expect(page).toHaveURL(/\/settings/)
+  await expect(page.getByRole('heading', { name: 'Impostazioni della società' })).toBeVisible()
 })
 
 test('without a session private pages redirect to login', async ({ page }) => {

@@ -59,7 +59,7 @@ async function send() {
   error.value = ''
   try {
     session.set(await api<SessionDto>('/club', { body: { name: status.name.trim(), acceptDpa: true } }))
-    await navigateTo('/')
+    await navigateTo('/settings')
   }
   catch (e) {
     error.value = errorText(e)
