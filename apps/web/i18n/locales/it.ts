@@ -45,6 +45,7 @@ const it = {
     themeDark: 'Scuro',
     people: 'Persone',
     invitations: 'Inviti e ruoli',
+    club: 'Società',
     settings: 'Impostazioni',
     calendar: 'Calendario',
     absences: 'Le mie assenze',
@@ -293,6 +294,13 @@ const it = {
     noInvitations: 'Non ci sono inviti aperti per {email}. Un invito arriva per email a questo indirizzo: controlla di esserti registrato con quello giusto.',
     accept: 'Accetta',
     haveLink: 'Hai un link d\'invito?',
+  },
+  clubProfile: {
+    title: 'Profilo della società',
+    text: 'Il nome compare nelle mail e nel menu degli utenti della società.',
+    name: 'Nome della società',
+    save: 'Salva',
+    saved: 'Nome aggiornato',
   },
   newClub: {
     title: 'Nuova società',

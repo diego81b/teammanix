@@ -1,4 +1,4 @@
-import type { Membership, Language, MeDto, SessionDto, UserDto } from '~/types/api'
+import type { ClubDto, Membership, Language, MeDto, SessionDto, UserDto } from '~/types/api'
 
 const KEY = 'tm-session'
 
@@ -78,6 +78,13 @@ export const useSessionStore = defineStore('session', () => {
     save()
   }
 
+  /** Renames the membership of the club in the response, not the active one: the active club may have changed in another tab. */
+  function setClubName(club: ClubDto) {
+    if (!memberships.value.some(m => m.clubId === club.id)) return
+    memberships.value = memberships.value.map(m => (m.clubId === club.id ? { ...m, name: club.name } : m))
+    save()
+  }
+
   /** Realigns user and memberships with the server. A 401 clears the session (the API client does it). */
   async function refresh() {
     const api = useApi()
@@ -95,5 +102,5 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
-  return { token, user, activeClubId, memberships, verified, authenticated, active, isAdmin, set, setLanguage, clear, refresh }
+  return { token, user, activeClubId, memberships, verified, authenticated, active, isAdmin, set, setLanguage, setClubName, clear, refresh }
 })

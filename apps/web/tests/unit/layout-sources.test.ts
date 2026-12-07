@@ -53,9 +53,9 @@ describe('page roots', () => {
     expect(classes).not.toMatch(/(^|\s)space-y-/)
   })
 
-  it('exactly settings, profile, seasons/[id]/new and notifications carry tm-page--narrow', () => {
+  it('exactly club, settings, profile, seasons/[id]/new and notifications carry tm-page--narrow', () => {
     const narrow = vueFiles.filter(f => hasClass(rootClasses(f), 'tm-page--narrow')).map(f => rel(f, join(APP, 'pages'))).sort()
-    expect(narrow).toEqual(['notifications.vue', 'profile.vue', 'seasons/[id]/new.vue', 'settings.vue'])
+    expect(narrow).toEqual(['club/index.vue', 'notifications.vue', 'profile.vue', 'seasons/[id]/new.vue', 'settings.vue'])
   })
 })
 

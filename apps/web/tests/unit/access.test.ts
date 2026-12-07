@@ -73,6 +73,13 @@ describe('decideAccess', () => {
       expect(decide(p, admin)).toEqual(ok)
       expect(decide(p, active)).toEqual(go('/'))
     })
+    it.each(['/club', '/club/'])('%s is admin only, matched exactly', (p) => {
+      expect(decide(p, admin)).toEqual(ok)
+      expect(decide(p, active)).toEqual(go('/'))
+    })
+    it('club creation stays open to a non admin with an active club', () => {
+      expect(decide('/club/new', active)).toEqual(ok)
+    })
     it('a path that starts like a protected one but differs stays open', () => {
       expect(decide('/people-other', active)).toEqual(ok)
     })

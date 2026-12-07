@@ -5,7 +5,7 @@
  */
 import type { UnitTerm } from '../types/api'
 
-export type NavKey = 'home' | 'calendar' | 'absences' | 'suspensions' | 'statistics' | 'teams' | 'people' | 'invitations' | 'settings'
+export type NavKey = 'home' | 'calendar' | 'absences' | 'suspensions' | 'statistics' | 'teams' | 'people' | 'invitations' | 'club' | 'settings'
 
 export interface NavEntry {
   key: NavKey
@@ -35,11 +35,12 @@ const ENTRIES: Record<NavKey, NavEntry> = {
   teams: { key: 'teams', to: '/structure', icon: 'i-tm-building' },
   people: { key: 'people', to: '/people', icon: 'i-tm-users' },
   invitations: { key: 'invitations', to: '/invitations', icon: 'i-tm-user-plus' },
+  club: { key: 'club', to: '/club', icon: 'i-tm-flag' },
   settings: { key: 'settings', to: '/settings', icon: 'i-tm-sliders' },
 }
 
 const PERSONAL: NavKey[] = ['home', 'calendar', 'absences', 'suspensions', 'statistics']
-const CLUB: NavKey[] = ['teams', 'people', 'invitations', 'settings']
+const CLUB: NavKey[] = ['teams', 'people', 'invitations', 'club', 'settings']
 /** Pages about the person's own record: with no record they would only say so, so the menu leaves them out. */
 const NEEDS_PERSON: NavKey[] = ['absences', 'suspensions', 'statistics']
 /** The entries the tab bar keeps for each role; the rest go to the sheet. A non admin has nothing left over. */

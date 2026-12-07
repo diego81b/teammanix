@@ -95,6 +95,24 @@ describe('session store', () => {
     vi.restoreAllMocks()
   })
 
+  describe('setClubName', () => {
+    it('renames the membership matching the response id and persists it', () => {
+      const s = useSessionStore()
+      s.set(session())
+      s.setClubName({ id: 's1', name: 'New name' })
+      expect(s.active?.name).toBe('New name')
+      expect(s.memberships.find(m => m.clubId === 's2')?.name).toBe('Other')
+      expect(JSON.parse(localStorage.getItem('tm-session')!).memberships[0].name).toBe('New name')
+    })
+
+    it('an unknown id changes nothing', () => {
+      const s = useSessionStore()
+      s.set(session())
+      s.setClubName({ id: 'zzz', name: 'X' })
+      expect(s.memberships.map(m => m.name)).toEqual(['ASD Test', 'Other'])
+    })
+  })
+
   describe('refresh', () => {
     const me = () => ({
       user: { id: 'u1', email: 'a@b.it', name: 'Ada', surname: 'Rossi', language: 'en' },

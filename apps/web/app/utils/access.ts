@@ -17,7 +17,9 @@ export const PUBLIC = [
 const ONLY_GUESTS = ['/login', '/registration', '/password-forgotten']
 /** Administration pages: admin only for now (the API enforces it anyway; here we avoid a page that would only give errors). */
 const ADMIN_ONLY = ['/structure', '/people', '/seasons', '/invitations', '/archive', '/settings']
-const eAdminOnly = (path: string) => ADMIN_ONLY.some((p) => path === p || path.startsWith(`${p}/`))
+/** Admin only on the exact path: `/club/new` below it must stay open to creating a club. */
+const ADMIN_ONLY_EXACT = ['/club', '/club/']
+const eAdminOnly = (path: string) => ADMIN_ONLY_EXACT.includes(path) || ADMIN_ONLY.some((p) => path === p || path.startsWith(`${p}/`))
 
 /** Pages reachable by an authenticated account that has no active club (yet). */
 const WITHOUT_CLUB = ['/welcome', '/club/new', '/select-club']

@@ -34,6 +34,7 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 import type { SessionDto } from '~/types/api'
+import { clubNameValid } from '~/utils/club'
 
 definePageMeta({ layout: 'auth' })
 const { t } = useI18n()
@@ -48,8 +49,7 @@ const back = computed(() => (session.memberships.length ? '/select-club' : '/wel
 
 function validate(s: typeof status): FormError[] {
   const err: FormError[] = []
-  const n = s.name.trim().length
-  if (n < 2 || n > 200) err.push({ name: 'name', message: t('newClub.nameLength') })
+  if (!clubNameValid(s.name)) err.push({ name: 'name', message: t('newClub.nameLength') })
   if (!s.acceptDpa) err.push({ name: 'acceptDpa', message: t('newClub.dpaObligation') })
   return err
 }

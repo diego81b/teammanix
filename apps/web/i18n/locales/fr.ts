@@ -42,6 +42,7 @@ const fr: typeof it = {
     themeDark: 'Sombre',
     people: 'Personnes',
     invitations: 'Invitations et rôles',
+    club: 'Club',
     settings: 'Paramètres',
     calendar: 'Calendrier',
     absences: 'Mes absences',
@@ -289,6 +290,13 @@ const fr: typeof it = {
     noInvitations: 'Aucune invitation ouverte pour {email}. Une invitation arrive par e-mail à cette adresse : vérifiez que vous vous êtes inscrit avec la bonne.',
     accept: 'Accepter',
     haveLink: 'Vous avez un lien d\'invitation ?',
+  },
+  clubProfile: {
+    title: 'Profil du club',
+    text: 'Le nom apparaît dans les e-mails et dans le menu des utilisateurs du club.',
+    name: 'Nom du club',
+    save: 'Enregistrer',
+    saved: 'Nom mis à jour',
   },
   newClub: {
     title: 'Nouveau club',

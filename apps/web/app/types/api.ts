@@ -32,6 +32,12 @@ export interface UserDto {
   language: Language
 }
 
+/** Response of the club rename (`PATCH /club/current`). */
+export interface ClubDto {
+  id: string
+  name: string
+}
+
 /** Response of login, club selection, club creation, invitation acceptance, password change. */
 export interface SessionDto {
   accessToken: string

@@ -93,6 +93,7 @@ const PAGES: PageDef[] = [
   { name: 'team-roster/[seasonId]', path: f => `/team-roster/${f.seasonId}`, layout: 'default', session: 'admin', blocks: 2, shots: [390, 1920] },
 
   { name: 'check-email', path: () => '/check-email', layout: 'auth', session: null, blocks: 2, body: AUTH_BODY },
+  { name: 'club', path: () => '/club', layout: 'default', session: 'admin', blocks: 2, narrow: true, inputs: true },
   { name: 'club/new', path: () => '/club/new', layout: 'auth', session: 'noClub', blocks: 2, body: AUTH_BODY },
   { name: 'complete-record', path: () => '/complete-record', layout: 'auth', session: 'incomplete', blocks: 2, body: AUTH_BODY },
   { name: 'invitation', path: () => '/invitation?token=invalid', layout: 'auth', session: null, blocks: 2, body: AUTH_BODY },

@@ -13,7 +13,7 @@ describe('navGroups', () => {
     const groups = navGroups(aud(true))
     expect(groups.map(g => g.id)).toEqual(['personal', 'club'])
     expect(keys(groups[0]!.entries)).toEqual(['home', 'calendar', 'absences', 'suspensions', 'statistics'])
-    expect(keys(groups[1]!.entries)).toEqual(['teams', 'people', 'invitations', 'settings'])
+    expect(keys(groups[1]!.entries)).toEqual(['teams', 'people', 'invitations', 'club', 'settings'])
   })
 
   it('gives everyone else the personal group only', () => {
@@ -31,7 +31,7 @@ describe('navGroups', () => {
   it('keeps the club group of an admin with no person record', () => {
     const groups = navGroups(aud(true, false))
     expect(groups.map(g => g.id)).toEqual(['personal', 'club'])
-    expect(keys(groups[1]!.entries)).toEqual(['teams', 'people', 'invitations', 'settings'])
+    expect(keys(groups[1]!.entries)).toEqual(['teams', 'people', 'invitations', 'club', 'settings'])
   })
 
   it('hides the entries whose module none of the user\'s teams uses', () => {
@@ -56,6 +56,16 @@ describe('navGroups', () => {
     expect(new Set(paths).size).toBe(paths.length)
     expect(paths).toContain('/invitations')
     expect(paths).toContain('/structure')
+    expect(paths).toContain('/club')
+  })
+})
+
+describe('club entry', () => {
+  it('is offered to an admin only', () => {
+    for (const a of ALL) {
+      const all = navGroups(a).flatMap(g => keys(g.entries))
+      expect(all.includes('club')).toBe(a.admin)
+    }
   })
 })
 
@@ -85,7 +95,7 @@ describe('mobileNav', () => {
     expect(keys(tabs)).toEqual(['home', 'calendar', 'teams', 'people'])
     expect(more.map(g => g.id)).toEqual(['personal', 'club'])
     expect(keys(more[0]!.entries)).toEqual(['absences', 'suspensions', 'statistics'])
-    expect(keys(more[1]!.entries)).toEqual(['invitations', 'settings'])
+    expect(keys(more[1]!.entries)).toEqual(['invitations', 'club', 'settings'])
   })
 
   it('shows every personal entry as a tab for a non admin, with no sheet', () => {
@@ -98,7 +108,7 @@ describe('mobileNav', () => {
     const { tabs, more } = mobileNav(aud(true, false))
     expect(keys(tabs)).toEqual(['home', 'calendar', 'teams', 'people'])
     expect(more.map(g => g.id)).toEqual(['club'])
-    expect(keys(more[0]!.entries)).toEqual(['invitations', 'settings'])
+    expect(keys(more[0]!.entries)).toEqual(['invitations', 'club', 'settings'])
   })
 
   it('shows two tabs and no sheet for a non admin with no person record', () => {

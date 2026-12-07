@@ -42,6 +42,7 @@ const en: typeof it = {
     themeDark: 'Dark',
     people: 'People',
     invitations: 'Invitations and roles',
+    club: 'Club',
     settings: 'Settings',
     calendar: 'Calendar',
     absences: 'My absences',
@@ -289,6 +290,13 @@ const en: typeof it = {
     noInvitations: 'There are no open invitations for {email}. An invitation arrives by email at this address: check that you registered with the right one.',
     accept: 'Accept',
     haveLink: 'Do you have an invitation link?',
+  },
+  clubProfile: {
+    title: 'Club profile',
+    text: 'The name appears in emails and in the menu of the club\'s users.',
+    name: 'Club name',
+    save: 'Save',
+    saved: 'Name updated',
   },
   newClub: {
     title: 'New club',
