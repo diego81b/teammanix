@@ -15,7 +15,7 @@ It said the season edit form already includes the name, but no season edit scree
 - A suggested name never overwrites a name typed by hand, and an invalid period leaves the name field empty. The rule lives in the pure helper `syncSuggestedName`, with each creation form keeping a local `suggested` string next to its state.
 - The "campionato" field is hidden, not dropped. The column, the DTO and `SeasonDto.league` stay, there is no migration and no automatic merge into the name. Values already stored (up to 150 characters, against 60 for the name) no longer show anywhere, and admins can copy that text into the name by hand.
 - The API needed no change: `PATCH /seasons/:id` already validates the name (1 to 60 characters, trimmed) and rejects closed seasons.
-- The real-browser check moves to the QA step. Agents in this run have no browser tool, so the card closes only after a person runs the QA plan, with a developer watching the console.
+- The real-browser check moves to the QA step. Agents in this run have no browser tool, so the card closes only after a person runs the QA plan, with a developer watching the console. The check was then run on 2026-12-08 and passed.
 
 ## What was built
 
@@ -42,7 +42,7 @@ All 11 acceptance criteria are covered by automated tests. AC-1 to AC-5, AC-7, A
 
 ## Still open
 
-- Q4: the real-browser run is still to do before the card closes. A person runs the QA plan at `docs/qa-plans/issue-47_make-the-season-name-editable-and-drop-the-extra-field.md`: MT1 (create a season, name fills as "2026/27", typed name kept, no league field), MT2 (rename on an active and a draft season, title and list update), MT3 (closed season has no Rename button and shows no stored league text), MT4 (clone proposes "2027/28", empty name on an invalid period), MT5 (length messages in it, en and fr), and the phone-width charter EC1. A developer watches the browser console with Chrome DevTools MCP during these cases and reports it on the card, because a tester has no developer tools. Mobile screenshots go on the card. Until then the new forms and the dialog have not been seen in a browser, and the project rules say not to close the card.
+- Q4, the real-browser run, was done on 2026-12-08 with Chrome DevTools MCP: MT1 to MT5, the phone-width charter EC1 (390 px) and a non-admin check all passed, the console showed no errors, and the rename and create/clone requests carried no `league` key. Not checked in the browser: that a typed name survives a date change in the clone wizard (covered by the automated test only). Observations: long season names are truncated with an ellipsis in the Squadre list on a phone, and the dialog close button is 32 px wide against the 44 px target (not checked whether this predates the change).
 - No metric is tracked for season renames, so the outcome criterion is not established.
 
 ## Risks accepted for shipping
