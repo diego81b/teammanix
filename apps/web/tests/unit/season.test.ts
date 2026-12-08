@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toggleSelection, proposeNewSeason, selectionInitial, seasonStatusItem, suggestSeasonName, syncSuggestedName, validatePeriod } from '../../app/utils/season'
+import { toggleSelection, proposeNewSeason, selectionInitial, seasonShortcuts, seasonStatusItem, suggestSeasonName, syncSuggestedName, validatePeriod } from '../../app/utils/season'
 import it_ from '../../i18n/locales/it'
 import en from '../../i18n/locales/en'
 import fr from '../../i18n/locales/fr'
@@ -95,5 +95,17 @@ describe('seasonStatusItem', () => {
     expect(seasonStatusItem('active')).toBe('success')
     expect(seasonStatusItem('draft')).toBe('warning')
     expect(seasonStatusItem('closed')).toBe('neutral')
+  })
+})
+
+describe('seasonShortcuts', () => {
+  it('shows no shortcut on a draft season, which has no events or absences', () => {
+    expect(seasonShortcuts('draft')).toEqual({ calendar: false, teamAbsences: false })
+  })
+  it('shows both shortcuts on an active season', () => {
+    expect(seasonShortcuts('active')).toEqual({ calendar: true, teamAbsences: true })
+  })
+  it('keeps both shortcuts on a closed season to read the history', () => {
+    expect(seasonShortcuts('closed')).toEqual({ calendar: true, teamAbsences: true })
   })
 })

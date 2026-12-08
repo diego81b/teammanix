@@ -61,3 +61,9 @@ export const toggleSelection = (choices: readonly string[], id: string): string[
 export function seasonStatusItem(status: SeasonStatus): VariantBadge {
   return status === 'active' ? 'success' : status === 'draft' ? 'warning' : 'neutral'
 }
+
+/** A draft season has no events or absences yet, so its calendar and team absences shortcuts stay hidden. */
+export const seasonShortcuts = (status: SeasonStatus): { calendar: boolean, teamAbsences: boolean } => {
+  const shown = status !== 'draft'
+  return { calendar: shown, teamAbsences: shown }
+}

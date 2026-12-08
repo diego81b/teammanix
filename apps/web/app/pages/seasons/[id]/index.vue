@@ -34,6 +34,7 @@
               @click="open.rename = true"
             />
             <UButton
+              v-if="shortcuts.calendar"
               color="neutral"
               variant="outline"
               size="lg"
@@ -43,6 +44,7 @@
               :label="$t('events.calendar')"
             />
             <UButton
+              v-if="shortcuts.teamAbsences"
               color="neutral"
               variant="outline"
               size="lg"
@@ -206,7 +208,7 @@ import type { RosterRow, CertificateStatus, EnrollmentStatus } from '~/types/api
 import { formatDate } from '~/utils/date'
 import { countRoster, filterRoster, fullName } from '~/utils/roster'
 import { labelPosition } from '~/utils/sport'
-import { seasonStatusItem } from '~/utils/season'
+import { seasonShortcuts, seasonStatusItem } from '~/utils/season'
 
 const unit = useUnitStore()
 import { seasonContext } from '~/utils/structure'
@@ -226,6 +228,7 @@ const context = computed(() => (data.value ? seasonContext(data.value.tree, id.v
 const roster = computed(() => data.value?.roster ?? [])
 /** Positions of the sport profile of this season's team. */
 const positions = computed(() => data.value?.profiles.find(p => p.code === context.value?.team.sportProfile)?.positions ?? [])
+const shortcuts = computed(() => seasonShortcuts(context.value?.season.status ?? 'draft'))
 const editable = computed(() => context.value?.season.status !== 'closed')
 useHead({ title: () => `${context.value?.season.name ?? t('season.title')} · TeamManix` })
 
