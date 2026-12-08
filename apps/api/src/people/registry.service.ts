@@ -103,9 +103,7 @@ export class RegistryService {
       { person: id },
       { populate: ['season.team.section', 'staffRole'], orderBy: { season: { startDate: 'desc' } } },
     );
-    // Rule 11: staff-only people have no certificate.
-    const onlyStaff = enrollments.length > 0 && enrollments.every((i) => i.type === EnrollmentType.STAFF);
-    const certificate = onlyStaff ? null : ((await this.certificates.summary([id])).get(id) ?? null);
+    const certificate = (await this.certificates.summary([id])).get(id) ?? null;
     return {
       ...this.dto(p),
       certificate,

@@ -103,15 +103,31 @@ describe('medical certificates (data)', () => {
       expect([r.status, r.body.code]).toEqual([409, 'PERSON_DISABLED']);
     });
 
-    it('the certificate does not apply to staff-only people', async () => {
+    it('a staff-only person can have a certificate recorded, edited, read and deleted', async () => {
       const a = await context('ce-6@test.it');
       const s = (await t.req('POST', '/people', { token: a.token, body: { name: 'Carlo', email: 'carlo@test.it' } })).body;
       await t.req('POST', `/seasons/${a.seasonId}/enrollments`, { token: a.token, body: { personId: s.id, type: 'staff', staffRoleId: await roleId(t.req, a.token, 'coach') } });
       const r = await create(a.token, s.id, data());
-      expect([r.status, r.body.code]).toEqual([409, 'CERTIFICATE_NOT_EXPECTED']);
-      // If also a player, it applies.
+      expect(r.status).toBe(201);
+      expect(r.body).toMatchObject({ personId: s.id, status: 'valid' });
+      const edited = await t.req('PATCH', `/certificates/${r.body.id}`, { token: a.token, body: { expiryDate: between(10) } });
+      expect([edited.status, edited.body.status]).toEqual([200, 'expiring']);
+      const list = await t.req('GET', `/people/${s.id}/certificates`, { token: a.token });
+      expect(list.body).toMatchObject({ status: 'expiring', expiry: between(10) });
+      expect(list.body.certificates).toHaveLength(1);
+      expect((await t.req('GET', `/people/${s.id}`, { token: a.token })).body.certificate).toEqual({ status: 'expiring', expiry: between(10) });
+      expect((await t.req('DELETE', `/certificates/${r.body.id}`, { token: a.token })).status).toBe(204);
+      expect((await t.req('GET', `/people/${s.id}`, { token: a.token })).body.certificate).toEqual({ status: 'missing', expiry: null });
+    });
+
+    it('a person who is player and staff keeps one person-level certificate for both', async () => {
+      const a = await context('ce-6b@test.it');
+      const s = (await t.req('POST', '/people', { token: a.token, body: { name: 'Carlo', email: 'carlo6b@test.it' } })).body;
+      await t.req('POST', `/seasons/${a.seasonId}/enrollments`, { token: a.token, body: { personId: s.id, type: 'staff', staffRoleId: await roleId(t.req, a.token, 'coach') } });
       await t.req('POST', `/seasons/${a.seasonId}/enrollments`, { token: a.token, body: { personId: s.id, type: 'player' } });
-      expect((await create(a.token, s.id, data())).status).toBe(201);
+      expect((await create(a.token, s.id, data({ expiryDate: between(10) }))).status).toBe(201);
+      const row = (await t.req('GET', `/seasons/${a.seasonId}/roster`, { token: a.token })).body.find((r: { personId: string }) => r.personId === s.id);
+      expect(row.certificate).toEqual({ status: 'expiring', expiry: between(10) });
     });
 
     it('admin only; isolation', async () => {
@@ -167,7 +183,7 @@ describe('medical certificates (data)', () => {
   });
 
   describe('status in roster and record', () => {
-    it('the roster shows status and expiry of players; staff has no certificate', async () => {
+    it('the roster shows status and expiry of players and leaves staff out', async () => {
       const a = await context('ce-12@test.it');
       const p = await player(a, 'Gino');
       const without = await player(a, 'Piero');

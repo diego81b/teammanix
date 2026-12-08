@@ -17,8 +17,8 @@ import { currentCertificate, daysUntil } from './certificate.rules';
  * expires, and staff with the certificates permission get a weekly digest, per team of their scope, of how many are due.
  *
  * Safe to run again at any time: every notification carries a dedup key, so a second run the same day, a restart, or a
- * second instance sends nothing twice. The certificate that counts is the one with the furthest expiry (rule 11 leaves
- * staff-only people out: only players are looked at).
+ * second instance sends nothing twice. The certificate that counts is the one with the furthest expiry (rule 11: a staff
+ * certificate may exist but only players are looked at).
  */
 @Injectable()
 export class CertificateAlertsService {

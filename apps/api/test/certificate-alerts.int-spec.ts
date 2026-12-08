@@ -169,6 +169,16 @@ describe('certificate alerts job', () => {
       expect(await digest(s, s.trainer.userId)).toEqual([]);
     });
 
+    it('an expired certificate of a staff-only person is not alerted and not counted in the digest', async () => {
+      const s = await club('d1b');
+      await s.certificate(s.anna.personId, 20);
+      await s.certificate(s.coach.personId, -3);
+      await job.run(at(0));
+      expect(await personal(s.coach.userId)).toEqual([]);
+      const [d] = await digest(s, s.adminUserId);
+      expect(d?.params).toEqual({ club: 'Club d1b', expiring: 1, expired: 0 });
+    });
+
     it('says nothing when nobody is due, and never reaches the players', async () => {
       const s = await club('d2');
       await s.certificate(s.anna.personId, 200);

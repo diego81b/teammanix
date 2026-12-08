@@ -242,6 +242,14 @@ describe('call-ups: three lists per event', () => {
       }
     });
 
+    it('an expired certificate of a staff-only person changes nothing in the call-up lists', async () => {
+      const s = await club('cu-18b@test.it');
+      const ev = await s.event(s.t1.teamId);
+      const before = await lists(s.coach1.token, ev.id);
+      await s.certify(s.coach1.personId, day(-5));
+      expect(await lists(s.coach1.token, ev.id)).toEqual(before);
+    });
+
     it('removing a call-up puts the player back among the callable', async () => {
       const s = await club('cu-19@test.it');
       const ev = await s.event(s.t1.teamId);

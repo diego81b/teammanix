@@ -100,6 +100,12 @@ describe('certificates due, for staff', () => {
     expect(names((await get(s.admin, s.t2.seasonId)).body)).toEqual(['gina']);
   });
 
+  it('an expired certificate of a staff-only person does not enter the list', async () => {
+    const s = await club('cd2b');
+    await post(s.admin, `/people/${s.coach.personId}/certificates`, { type: 'competitive', issueDate: day(-300), expiryDate: day(-5) });
+    expect(names((await get(s.admin, s.t1.seasonId)).body)).toEqual(['bea', 'anna']);
+  });
+
   it('exposes only status and dates', async () => {
     const s = await club('cd3');
     const r = await get(s.coach.token, s.t1.seasonId);

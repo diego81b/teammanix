@@ -29,7 +29,7 @@ export interface RosterRow {
   position: string | null;
   jerseyNumber: number | null;
   status: EnrollmentStatus;
-  /** Players only: staff has no certificate (rule 11). */
+  /** Players only: a staff certificate is never shown here (rule 11). */
   certificate: SummaryCertificate | null;
 }
 

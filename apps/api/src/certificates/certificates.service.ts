@@ -2,10 +2,9 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, PayloadTooLargeException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import type { AuthContext } from '../common/auth-context';
-import { AuditAction, DocumentCategory, CertificateType, EnrollmentType } from '../entities/enums';
+import { AuditAction, DocumentCategory, CertificateType } from '../entities/enums';
 import { MedicalCertificate } from '../entities/medical-certificate.entity';
 import { Document } from '../entities/document.entity';
-import { Enrollment } from '../entities/enrollment.entity';
 import { Person } from '../entities/person.entity';
 import { Club } from '../entities/club.entity';
 import { User } from '../entities/user.entity';
@@ -73,9 +72,6 @@ export class CertificatesService {
     const person = await this.person(personId);
     if (person.disabledAt) this.disabled();
     if (validateCertificateDates(dto.issueDate, dto.expiryDate, todayIso())) throw invalidDates();
-    if (await this.onlyStaff(personId)) {
-      throw new ConflictException({ message: 'The medical certificate does not apply to staff', code: 'CERTIFICATE_NOT_EXPECTED' });
-    }
     const c = this.em.create(MedicalCertificate, {
       club: a.clubId as string,
       person,
@@ -237,12 +233,6 @@ export class CertificatesService {
 
   private disabled(): never {
     throw new ConflictException({ message: 'The person is disabled', code: 'PERSON_DISABLED' });
-  }
-
-  /** Rule 11: staff-only people have no certificate. A person without enrollments can still become a player. */
-  private async onlyStaff(personId: string): Promise<boolean> {
-    const types = (await this.em.find(Enrollment, { person: personId }, { fields: ['type'] })).map((i) => i.type);
-    return types.length > 0 && !types.includes(EnrollmentType.PLAYER);
   }
 
   private track(a: AuthContext, id: string, operation: string) {

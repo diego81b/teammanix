@@ -24,7 +24,7 @@ export class CertificatesDueService {
 
   /**
    * Players of the season whose certificate expires within 30 days or has expired. Needs `certificates.status` in the
-   * team (404 for a season of another club, 403 `PERMISSION_DENIED` without it). Players only (rule 11), not disabled,
+   * team (404 for a season of another club, 403 `PERMISSION_DENIED` without it). Players only (rule 11: a staff certificate never counts), not disabled,
    * still enrolled. The access is audited like any other certificate read, with no content.
    */
   async ofSeason(a: AuthContext, seasonId: string): Promise<DueRow[]> {
