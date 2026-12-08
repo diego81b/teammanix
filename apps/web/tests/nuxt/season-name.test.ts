@@ -9,6 +9,8 @@ import SeasonPage from '../../app/pages/seasons/[id]/index.vue'
 import CloneWizard from '../../app/pages/seasons/[id]/new.vue'
 import type { SeasonDto, TeamTree } from '../../app/types/api'
 
+const navigateToMock = vi.hoisted(() => vi.fn())
+mockNuxtImport('navigateTo', () => navigateToMock)
 mockNuxtImport('useRoute', () => () => ({ params: { id: 's1' } }))
 
 let seen: { method: string, body: unknown }[] = []
@@ -41,6 +43,7 @@ beforeEach(() => {
   baseApiRelative()
   localStorage.clear()
   seen = []
+  navigateToMock.mockReset()
   const s = useSessionStore()
   s.clear()
   s.token = 'tok'
@@ -188,5 +191,54 @@ describe('season page', () => {
     expect(wrapper.text()).toContain('2026/27')
     expect(wrapper.text()).not.toContain('Elite Group')
     expect(wrapper.findAll('button').some(b => b.text() === 'Rename')).toBe(button)
+  })
+})
+
+describe('season page, delete', () => {
+  const deleteButton = (root: ParentNode) => Array.from(root.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Delete season')
+  const confirmButton = () => Array.from(document.body.querySelectorAll('[role="dialog"] button')).find(b => b.textContent?.trim() === 'Delete season') as HTMLButtonElement | undefined
+
+  async function openDialog() {
+    tree = { sections: [], teams: [team([season('draft')])] }
+    const wrapper = track(await mountSuspended(SeasonPage))
+    await flushPromises()
+    deleteButton(wrapper.element)!.click()
+    await flushPromises()
+  }
+
+  it('asks for confirmation, deletes only on confirm and goes back to the structure', async () => {
+    registerEndpoint('/api/seasons/s1', {
+      method: 'DELETE',
+      handler: (event) => {
+        seen.push({ method: event.method, body: undefined })
+        return null
+      },
+    })
+    await openDialog()
+    expect(document.body.textContent).toContain('Delete season 2026/27?')
+    expect(document.body.textContent).toContain('cannot be undone')
+    expect(seen.filter(c => c.method === 'DELETE')).toEqual([])
+    confirmButton()!.click()
+    await vi.waitFor(() => expect(navigateToMock).toHaveBeenCalledWith('/structure'))
+    expect(seen.filter(c => c.method === 'DELETE')).toHaveLength(1)
+  })
+
+  it('a season in use shows the reason in the dialog, which stays open, with no navigation', async () => {
+    registerEndpoint('/api/seasons/s1', {
+      method: 'DELETE',
+      handler: () => new Response(JSON.stringify({ message: 'in use', code: 'SEASON_IN_USE' }), { status: 409, headers: { 'content-type': 'application/json' } }),
+    })
+    await openDialog()
+    confirmButton()!.click()
+    await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('cannot be deleted'))
+    expect(confirmButton()).toBeDefined()
+    expect(navigateToMock).not.toHaveBeenCalled()
+  })
+
+  it('a closed season has no delete button', async () => {
+    tree = { sections: [], teams: [team([season('closed')])] }
+    const wrapper = track(await mountSuspended(SeasonPage))
+    await flushPromises()
+    expect(deleteButton(wrapper.element)).toBeUndefined()
   })
 })

@@ -23,5 +23,8 @@ export const canActivate = (status: SeasonStatus): boolean => status === SeasonS
 /** Only an active season is closed (rule 8). A draft is edited or activated, a closed one is already archived. */
 export const canClose = (status: SeasonStatus): boolean => status === SeasonStatus.ACTIVE;
 
+/** A season is removed only while it is not closed and nothing (enrollments, events, series) is attached to it. */
+export const canDeleteSeason = (status: SeasonStatus, linkedCount: number): boolean => status !== SeasonStatus.CLOSED && linkedCount === 0;
+
 /** A closed season is read-only (rule 7). */
 export const editable = (status: SeasonStatus): boolean => status !== SeasonStatus.CLOSED;

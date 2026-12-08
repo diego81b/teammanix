@@ -5213,6 +5213,7 @@
             "person_reenabled",
             "closed_enrollment",
             "closed_season",
+            "deleted_season",
             "person_exported",
             "person_deleted",
             "account_deleted",

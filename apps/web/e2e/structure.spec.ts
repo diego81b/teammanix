@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { go, login, PASSWORD, uniqueEmail } from './helpers'
+import { useSession, type SessionDto } from './api'
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:3001/api'
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
@@ -198,4 +199,24 @@ test('an admin enrolls a person as staff in three teams at once, then the teams 
   const again = page.getByRole('dialog', { name: 'Iscrivi in più squadre' })
   await expect(again.getByRole('checkbox', { name: /Under 12/ })).toBeDisabled()
   await expect(again.getByText('Già nello staff')).toHaveCount(3)
+})
+
+test('an admin deletes an empty draft season from its page and it is gone from the structure', async ({ page }) => {
+  const email = uniqueEmail('delete-season')
+  const session = await verifiedSession(email)
+  const club = await call<SessionDto>('POST', '/club', session.accessToken, { name: 'ASD delete-season', acceptDpa: true })
+  const team = await call<{ id: string }>('POST', '/teams', club.accessToken, { name: 'Under 10', sportProfile: 'football' })
+  const season = await call<{ id: string }>('POST', `/teams/${team.id}/seasons`, club.accessToken, { name: 'Da eliminare', startDate: day(10), endDate: day(300) })
+
+  await useSession(page, club)
+  await go(page, '/structure')
+  await expect(page.getByText('Da eliminare').first()).toBeVisible()
+
+  await go(page, `/seasons/${season.id}`)
+  await page.getByRole('button', { name: 'Elimina stagione' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Eliminare la stagione Da eliminare?' })
+  await dialog.getByRole('button', { name: 'Elimina stagione' }).click()
+
+  await expect(page).toHaveURL(/\/structure$/)
+  await expect(page.getByText('Da eliminare')).toHaveCount(0)
 })

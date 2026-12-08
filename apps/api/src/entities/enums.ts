@@ -185,6 +185,7 @@ export enum AuditAction {
   PERSON_REENABLED = 'person_reenabled',
   ENROLLMENT_CLOSED = 'closed_enrollment',
   SEASON_CLOSED = 'closed_season',
+  SEASON_DELETED = 'deleted_season',
   PERSON_EXPORTED = 'person_exported',
   PERSON_DELETED = 'person_deleted',
   ACCOUNT_DELETED = 'account_deleted',

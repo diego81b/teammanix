@@ -1,5 +1,5 @@
 import { SeasonStatus } from '../entities/enums';
-import { validIsoDate, editable, periodValid, periodsOverlap, canActivate, canClose } from './season.rules';
+import { validIsoDate, editable, periodValid, periodsOverlap, canActivate, canClose, canDeleteSeason } from './season.rules';
 
 describe('validIsoDate', () => {
   it.each(['2026-09-01', '2028-02-29', '1999-12-31'])('accetta %s', (d) => expect(validIsoDate(d)).toBe(true));
@@ -60,5 +60,18 @@ describe('season status', () => {
     expect(editable(SeasonStatus.DRAFT)).toBe(true);
     expect(editable(SeasonStatus.ACTIVE)).toBe(true);
     expect(editable(SeasonStatus.CLOSED)).toBe(false);
+  });
+});
+
+describe('canDeleteSeason', () => {
+  it.each([
+    [SeasonStatus.DRAFT, 0, true],
+    [SeasonStatus.ACTIVE, 0, true],
+    [SeasonStatus.DRAFT, 1, false],
+    [SeasonStatus.ACTIVE, 3, false],
+    [SeasonStatus.CLOSED, 0, false],
+    [SeasonStatus.CLOSED, 2, false],
+  ])('%s with %i linked rows: %s', (status, linked, expected) => {
+    expect(canDeleteSeason(status, linked)).toBe(expected);
   });
 });

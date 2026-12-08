@@ -1,4 +1,4 @@
-import { ForeignKeyConstraintViolationException, UniqueConstraintViolationException } from '@mikro-orm/core';
+import { ForeignKeyConstraintViolationException, LockMode, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
@@ -6,6 +6,9 @@ import type { AuthContext } from '../common/auth-context';
 import { AccessRole } from '../entities/access-role.entity';
 import { AuditAction, InvitationStatus, SeasonStatus } from '../entities/enums';
 import { Invitation } from '../entities/invitation.entity';
+import { Enrollment } from '../entities/enrollment.entity';
+import { EventSeries } from '../entities/event-series.entity';
+import { Event } from '../entities/event.entity';
 import { Section } from '../entities/section.entity';
 import { SportProfile, type SuggestedStaffRole } from '../entities/sport-profile.entity';
 import { Team } from '../entities/team.entity';
@@ -18,7 +21,7 @@ import type {
   EditTeamDto,
   EditSeasonDto,
 } from './dto';
-import { editable, periodValid, periodsOverlap, canActivate, canClose } from './season.rules';
+import { editable, periodValid, periodsOverlap, canActivate, canClose, canDeleteSeason } from './season.rules';
 
 /** Codes only: texts (sport, positions) are translated by the frontend. */
 export interface SportProfileDto {
@@ -250,6 +253,25 @@ export class StructureService {
     await this.em.flush();
     await this.audit.register({ action: AuditAction.SEASON_CLOSED, userId: a.userId, clubId: a.clubId, entity: 'Season', entityId: st.id });
     return this.seasonDto(st);
+  }
+
+  /** Removes a season nothing is attached to. The audit row follows the commit, like every other deletion. */
+  async deleteSeason(a: AuthContext, id: string): Promise<void> {
+    const seasonId = await this.em.transactional(async (tem) => {
+      // The row lock conflicts with the key-share lock a concurrent enrollment or event insert takes on the season:
+      // that insert either commits before the count below, or waits and then fails. The delete never cascades a fresh child.
+      const st = await tem.findOne(Season, id, { lockMode: LockMode.PESSIMISTIC_WRITE });
+      if (!st) throw new NotFoundException({ message: 'Season not found', code: 'SEASON_NOT_FOUND' });
+      if (!editable(st.status)) throw new ConflictException({ message: 'A closed season is read-only', code: 'SEASON_CLOSED' });
+      const linked =
+        (await tem.count(Enrollment, { season: st.id })) + (await tem.count(Event, { season: st.id })) + (await tem.count(EventSeries, { season: st.id }));
+      if (!canDeleteSeason(st.status, linked)) {
+        throw new ConflictException({ message: 'The season has enrollments or events', code: 'SEASON_IN_USE' });
+      }
+      await tem.nativeDelete(Season, { id: st.id });
+      return st.id;
+    });
+    await this.audit.register({ action: AuditAction.SEASON_DELETED, userId: a.userId, clubId: a.clubId, entity: 'Season', entityId: seasonId });
   }
 
   private async section(id: string): Promise<Section> {

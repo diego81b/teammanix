@@ -83,6 +83,16 @@
               @click="open.closeSeason = true"
             />
             <UButton
+              v-if="editable"
+              color="error"
+              variant="outline"
+              size="lg"
+              class="min-h-11"
+              icon="i-tm-trash"
+              :label="$t('season.delete')"
+              @click="openDelete"
+            />
+            <UButton
               v-if="context.season.status === 'closed' && !context.hasDraft"
               color="neutral"
               variant="outline"
@@ -188,6 +198,15 @@
           <UButton color="error" size="lg" :loading="closingSeason" :label="$t('season.close')" @click="closeSeason" />
         </template>
       </UModal>
+      <UModal v-model:open="open.deleteSeason" :title="$t('season.deleteTitle', { name: context.season.name })" :description="$t('season.deleteText')">
+        <template #body>
+          <UAlert v-if="deleteError" color="error" variant="subtle" icon="i-tm-error" :title="deleteError" />
+        </template>
+        <template #footer>
+          <UButton color="neutral" variant="outline" size="lg" :label="$t('common.cancel')" @click="open.deleteSeason = false" />
+          <UButton color="error" size="lg" :loading="deleting" :label="$t('season.delete')" @click="deleteSeason" />
+        </template>
+      </UModal>
       <UModal v-model:open="open.close" :title="$t('season.closeEnrollmentTitle', { name: choiceRow ? fullName(choiceRow) : '' })" :description="$t('season.closeEnrollmentText')">
         <template #footer>
           <UButton color="neutral" variant="outline" size="lg" :label="$t('common.cancel')" @click="open.close = false" />
@@ -251,7 +270,7 @@ const certificateOptions = computed(() => [
 
 const roleRow = (r: RosterRow) => (r.type === 'staff' ? (r.staffRole?.name ?? '') : (labelPosition(r.position, te, t) ?? t('enrollmentType.player')))
 
-const open = reactive({ rename: false, enroll: false, edit: false, disable: false, close: false, closeSeason: false })
+const open = reactive({ rename: false, enroll: false, edit: false, disable: false, close: false, closeSeason: false, deleteSeason: false })
 const choiceRow = ref<RosterRow | null>(null)
 
 function menuRow(r: RosterRow): DropdownMenuItem[][] {
@@ -303,6 +322,27 @@ async function closeSeason() {
   }
   finally {
     closingSeason.value = false
+  }
+}
+
+const deleting = ref(false)
+const deleteError = ref('')
+function openDelete() {
+  deleteError.value = ''
+  open.deleteSeason = true
+}
+async function deleteSeason() {
+  deleting.value = true
+  deleteError.value = ''
+  try {
+    await structure.removeSeason(id.value)
+    await navigateTo('/structure')
+  }
+  catch (e) {
+    deleteError.value = errorText(e)
+  }
+  finally {
+    deleting.value = false
   }
 }
 

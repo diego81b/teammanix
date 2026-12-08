@@ -1,3 +1,7 @@
+import { AuditLog } from '../src/entities/audit-log.entity';
+import { EventType } from '../src/entities/enums';
+import { EventSeries } from '../src/entities/event-series.entity';
+import { Event } from '../src/entities/event.entity';
 import { SportProfile } from '../src/entities/sport-profile.entity';
 import { Season } from '../src/entities/season.entity';
 import { Environment, startEnvironment } from './helpers';
@@ -430,6 +434,116 @@ describe('structure: sections, teams, seasons', () => {
       expect((await t.req('PATCH', `/seasons/${st.id}`, { token: other.token, body: { name: 'x' } })).status).toBe(404);
       expect((await t.req('POST', `/seasons/${st.id}/active`, { token: other.token })).status).toBe(404);
       expect((await newSeason(other.token, s.teamId)).status).toBe(404);
+    });
+
+    describe('delete', () => {
+      const remove = (token: string, id: string) => t.req('DELETE', `/seasons/${id}`, { token });
+      const exists = async (id: string) => (await t.orm.em.fork().count(Season, { id }, { filters: false })) === 1;
+      const deletions = (seasonId: string) => t.orm.em.fork().find(AuditLog, { action: 'deleted_season' as never, entityId: seasonId }, { filters: false });
+      const eventData = (clubId: string, seasonId: string) => ({
+        club: clubId,
+        season: seasonId,
+        type: EventType.TRAINING,
+        start: new Date('2026-10-06T16:00:00Z'),
+        end: new Date('2026-10-06T17:00:00Z'),
+      });
+      const addEvent = async (clubId: string, seasonId: string) => {
+        const em = t.orm.em.fork();
+        em.create(Event, eventData(clubId, seasonId) as never);
+        await em.flush();
+      };
+      const addSeries = async (clubId: string, seasonId: string) => {
+        const em = t.orm.em.fork();
+        em.create(EventSeries, { club: clubId, season: seasonId, type: EventType.TRAINING, rule: 'FREQ=WEEKLY;BYDAY=TU', startDate: '2026-10-06', timeStart: '18:00', durationMinutes: 90 } as never);
+        await em.flush();
+      };
+      const addEnrollment = async (token: string, seasonId: string) => {
+        const p = await t.req('POST', '/people', { token, body: { name: 'Luca', surname: 'Rossi', birthDate: '2010-03-04', email: `luca-${seasonId}@test.it` } });
+        const r = await t.req('POST', `/seasons/${seasonId}/enrollments`, { token, body: { personId: p.body.id, type: 'player' } });
+        expect(r.status).toBe(201);
+      };
+
+      it.each(['draft', 'active'])('removes an empty %s season and audits it once, without meta', async (status) => {
+        const s = await team(`del-1${status}@test.it`);
+        const st = (await newSeason(s.token, s.teamId)).body;
+        if (status === 'active') expect((await t.req('POST', `/seasons/${st.id}/active`, { token: s.token })).status).toBe(200);
+        const r = await remove(s.token, st.id);
+        expect(r.status).toBe(204);
+        expect(await exists(st.id)).toBe(false);
+        const tree = await t.req('GET', '/structure', { token: s.token });
+        expect(JSON.stringify(tree.body)).not.toContain(st.id);
+        const rows = await deletions(st.id);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]).toMatchObject({ entity: 'Season', entityId: st.id, meta: null });
+        expect(rows[0]!.user?.id).toBeTruthy();
+      });
+
+      it.each(['enrollment', 'event', 'series'] as const)('refuses a season with one %s and keeps both', async (kind) => {
+        const s = await team(`del-2${kind}@test.it`);
+        const st = (await newSeason(s.token, s.teamId)).body;
+        if (kind === 'enrollment') await addEnrollment(s.token, st.id);
+        else if (kind === 'event') await addEvent(s.clubId, st.id);
+        else await addSeries(s.clubId, st.id);
+        const r = await remove(s.token, st.id);
+        expect([r.status, r.body.code]).toEqual([409, 'SEASON_IN_USE']);
+        expect(await exists(st.id)).toBe(true);
+        expect(await deletions(st.id)).toHaveLength(0);
+      });
+
+      it('refuses an empty closed season', async () => {
+        const s = await team('del-3@test.it');
+        const st = (await newSeason(s.token, s.teamId)).body;
+        await t.orm.em.fork().nativeUpdate(Season, { id: st.id }, { status: 'closed' } as never, { filters: false });
+        const r = await remove(s.token, st.id);
+        expect([r.status, r.body.code]).toEqual([409, 'SEASON_CLOSED']);
+        expect(await exists(st.id)).toBe(true);
+      });
+
+      it('a non-admin gets 403 ADMIN_ONLY and the season stays', async () => {
+        const s = await team('del-4@test.it');
+        const st = (await newSeason(s.token, s.teamId)).body;
+        await t.req('POST', '/invitations', { token: s.token, body: { email: 'del-4-dir@test.it', role: 'manager' } });
+        const dir = await t.newUser('del-4-dir@test.it');
+        const acc = await t.req('POST', '/invitations/accept', { token: dir.accessToken, body: { token: t.tokenInvitation('del-4-dir@test.it') } });
+        const r = await remove(acc.body.accessToken, st.id);
+        expect([r.status, r.body.code]).toEqual([403, 'ADMIN_ONLY']);
+        expect(await exists(st.id)).toBe(true);
+      });
+
+      it('an unknown id and a season of another club are 404, and the season stays', async () => {
+        const s = await team('del-5a@test.it');
+        const other = await admin('del-5b@test.it', 'Club Del 5B');
+        const st = (await newSeason(s.token, s.teamId)).body;
+        const foreign = await remove(other.token, st.id);
+        expect([foreign.status, foreign.body.code]).toEqual([404, 'SEASON_NOT_FOUND']);
+        const unknown = await remove(s.token, '00000000-0000-4000-8000-000000000000');
+        expect([unknown.status, unknown.body.code]).toEqual([404, 'SEASON_NOT_FOUND']);
+        expect(await exists(st.id)).toBe(true);
+      });
+
+      it('waits for a concurrent insert holding the season row, then refuses instead of cascading it away', async () => {
+        const s = await team('del-6@test.it');
+        const st = (await newSeason(s.token, s.teamId)).body;
+        const other = t.orm.em.fork();
+        await other.begin();
+        other.create(Event, eventData(s.clubId, st.id) as never);
+        await other.flush();
+        const pending = remove(s.token, st.id);
+        let blocked = false;
+        for (let i = 0; i < 100 && !blocked; i++) {
+          const rows = await t.orm.em.getConnection().execute(
+            `select 1 from pg_stat_activity where wait_event_type = 'Lock' and query ilike '%for update%'`,
+          );
+          blocked = rows.length > 0;
+          if (!blocked) await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        await other.commit();
+        expect(blocked).toBe(true);
+        const r = await pending;
+        expect([r.status, r.body.code]).toEqual([409, 'SEASON_IN_USE']);
+        expect(await exists(st.id)).toBe(true);
+        expect(await t.orm.em.fork().count(Event, { season: st.id }, { filters: false })).toBe(1);
+      });
     });
   });
 

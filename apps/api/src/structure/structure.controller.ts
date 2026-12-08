@@ -70,6 +70,12 @@ export class StructureController {
     return this.structure.closeSeason(a, id);
   }
 
+  @Delete('seasons/:id')
+  @HttpCode(204)
+  async removeSeason(@CurrentAuth() a: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.structure.deleteSeason(a, id);
+  }
+
   @Post('seasons/:id/active')
   @HttpCode(200)
   active(@Param('id', ParseUUIDPipe) id: string) {
