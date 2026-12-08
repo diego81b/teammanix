@@ -67,11 +67,11 @@ describe('useStructure', () => {
     const s = useStructure()
     await s.editSection('a1', { name: 'New' })
     await s.editTeam('q1', { name: 'U15', sectionId: null })
-    await s.editSeason('s1', { league: 'Elite' })
+    await s.editSeason('s1', { name: 'Renamed' })
     expect(last['PATCH /sections/a1']?.method).toBe('PATCH')
     expect(last['PATCH /sections/a1']?.body).toEqual({ name: 'New' })
     expect(last['PATCH /teams/q1']?.body).toEqual({ name: 'U15', sectionId: null })
-    expect(last['PATCH /seasons/s1']?.body).toEqual({ league: 'Elite' })
+    expect(last['PATCH /seasons/s1']?.body).toEqual({ name: 'Renamed' })
   })
 
   it('deletes a section', async () => {

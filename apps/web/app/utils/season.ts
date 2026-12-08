@@ -27,19 +27,30 @@ const later = (a: string, b: string): string => (a > b ? a : b)
 
 const startProposed = (data: string): string => (data.slice(5) > '07-01' ? `${data.slice(0, 4)}-07-01` : data)
 
+/** Name for a period: "2026/27" across two years, "2026" within one, empty when the period is invalid. */
+export function suggestSeasonName(start: string, end: string): string {
+  if (!validatePeriod(start, end)) return ''
+  const from = start.slice(0, 4)
+  const to = end.slice(0, 4)
+  return from === to ? from : `${from}/${to.slice(2)}`
+}
+
+/** A name that is empty or still the previous suggestion follows the new one; a name typed by hand is kept. */
+export function syncSuggestedName(s: { name: string, suggested: string, start: string, end: string }): { name: string, suggested: string } {
+  const suggested = suggestSeasonName(s.start, s.end)
+  return { name: s.name === '' || s.name === s.suggested ? suggested : s.name, suggested }
+}
+
 /**
- * Proposal for the next season: a name like "2025/2026" advances by a year, other names stay.
+ * Proposal for the next season, with the name taken from its dates.
  * The start falls on July 1 (preparation at end of August, league in mid September), unless the start
  * of the previous one was already in July or earlier. It never starts before the day after the previous one ends,
  * because the API refuses seasons of a team that overlap.
  */
-export function proposeNewSeason(s: Pick<SeasonDto, 'name' | 'startDate' | 'endDate'>): { name: string, startDate: string, endDate: string } {
-  const template = /^(\d{4})\/(\d{4})$/.exec(s.name)
-  return {
-    name: template ? `${Number(template[1]) + 1}/${Number(template[2]) + 1}` : s.name,
-    startDate: later(startProposed(aYearAfter(s.startDate)), dayAfter(s.endDate)),
-    endDate: aYearAfter(s.endDate),
-  }
+export function proposeNewSeason(s: Pick<SeasonDto, 'startDate' | 'endDate'>): { name: string, startDate: string, endDate: string } {
+  const startDate = later(startProposed(aYearAfter(s.startDate)), dayAfter(s.endDate))
+  const endDate = aYearAfter(s.endDate)
+  return { name: suggestSeasonName(startDate, endDate), startDate, endDate }
 }
 
 export const selectionInitial = (roster: readonly RosterRow[]): string[] => roster.map((r) => r.id)

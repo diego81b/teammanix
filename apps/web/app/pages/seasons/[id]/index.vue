@@ -20,10 +20,19 @@
             <p class="flex flex-wrap items-center gap-2 text-sm">
               <UBadge :color="seasonStatusItem(context.season.status)" variant="subtle" :label="$t(`status.season.${context.season.status}`)" />
               <span class="text-muted">{{ formatDate(context.season.startDate, locale) }} - {{ formatDate(context.season.endDate, locale) }}</span>
-              <span v-if="context.season.league" class="text-muted">· {{ context.season.league }}</span>
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
+            <UButton
+              v-if="editable"
+              color="neutral"
+              variant="outline"
+              size="lg"
+              class="min-h-11"
+              icon="i-tm-edit"
+              :label="$t('season.rename')"
+              @click="open.rename = true"
+            />
             <UButton
               color="neutral"
               variant="outline"
@@ -162,6 +171,7 @@
         </template>
       </section>
 
+      <SeasonRename v-model:open="open.rename" :season="{ id: context.season.id, name: context.season.name }" @renamed="load" />
       <EnrollPerson v-model:open="open.enroll" :season-id="context.season.id" :positions="positions" @enrolled="load" />
       <EditEnrollment v-model:open="open.edit" :row="choiceRow" :positions="positions" @saved="load" />
       <DisablePerson
@@ -238,7 +248,7 @@ const certificateOptions = computed(() => [
 
 const roleRow = (r: RosterRow) => (r.type === 'staff' ? (r.staffRole?.name ?? '') : (labelPosition(r.position, te, t) ?? t('enrollmentType.player')))
 
-const open = reactive({ enroll: false, edit: false, disable: false, close: false, closeSeason: false })
+const open = reactive({ rename: false, enroll: false, edit: false, disable: false, close: false, closeSeason: false })
 const choiceRow = ref<RosterRow | null>(null)
 
 function menuRow(r: RosterRow): DropdownMenuItem[][] {

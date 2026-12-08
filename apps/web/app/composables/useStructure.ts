@@ -5,7 +5,6 @@ export interface SeasonData {
   name: string
   startDate: string
   endDate: string
-  league?: string
 }
 
 /** Sections, teams and seasons (screens 27 and 28). Admin only. */

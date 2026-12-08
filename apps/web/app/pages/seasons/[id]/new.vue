@@ -91,9 +91,6 @@
                 <UInput v-model="formData.endDate" type="date" size="xl" class="w-full" />
               </UFormField>
             </div>
-            <UFormField name="league" :label="$t('season.league')" :hint="$t('common.optional')">
-              <UInput v-model="formData.league" size="xl" class="w-full" />
-            </UFormField>
           </UForm>
         </section>
 
@@ -110,10 +107,6 @@
             <div>
               <dt class="text-sm text-muted">{{ $t('season.period') }}</dt>
               <dd class="font-medium">{{ formatDate(formData.startDate, locale) }} - {{ formatDate(formData.endDate, locale) }}</dd>
-            </div>
-            <div v-if="formData.league.trim()">
-              <dt class="text-sm text-muted">{{ $t('season.league') }}</dt>
-              <dd class="font-medium">{{ formData.league }}</dd>
             </div>
             <div>
               <dt class="text-sm text-muted">{{ $t('season.roster') }}</dt>
@@ -165,7 +158,7 @@ import type { RosterRow } from '~/types/api'
 import { formatDate } from '~/utils/date'
 import { fullName } from '~/utils/roster'
 import { labelPosition } from '~/utils/sport'
-import { toggleSelection, proposeNewSeason, selectionInitial, validatePeriod } from '~/utils/season'
+import { toggleSelection, proposeNewSeason, selectionInitial, syncSuggestedName, validatePeriod } from '~/utils/season'
 import { seasonContext } from '~/utils/structure'
 
 const { t, te, locale } = useI18n()
@@ -188,7 +181,9 @@ const possible = computed(() => !!context.value && context.value.season.status !
 const steps = computed(() => [t('season.stepPeople'), t('season.stepData'), t('season.stepSummary')])
 const step = ref(0)
 const choices = ref<string[]>([])
-const formData = reactive({ name: '', startDate: '', endDate: '', league: '' })
+const formData = reactive({ name: '', startDate: '', endDate: '' })
+// The name last proposed from the dates: a name still equal to it was not typed by hand and follows the dates.
+let suggested = ''
 const activeImmediately = ref(false)
 const carrySuspensions = ref(true)
 
@@ -199,7 +194,14 @@ watch([context, roster], () => {
   initialized = true
   choices.value = selectionInitial(roster.value)
   Object.assign(formData, proposeNewSeason(context.value.season))
+  suggested = formData.name
 }, { immediate: true })
+
+watch(() => [formData.startDate, formData.endDate], ([start = '', end = '']) => {
+  const next = syncSuggestedName({ name: formData.name, suggested, start, end })
+  formData.name = next.name
+  suggested = next.suggested
+})
 
 const roleRow = (r: RosterRow) => (r.type === 'staff' ? (r.staffRole?.name ?? '') : (labelPosition(r.position, te, t) ?? t('enrollmentType.player')))
 
@@ -228,7 +230,6 @@ async function confirm() {
         name: formData.name.trim(),
         startDate: formData.startDate,
         endDate: formData.endDate,
-        ...(formData.league.trim() ? { league: formData.league.trim() } : {}),
         enrollments: choices.value,
         ...(carrySuspensions.value ? { carrySuspensions: true } : {}),
       })

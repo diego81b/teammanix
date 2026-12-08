@@ -14,9 +14,6 @@
             <UInput v-model="status.endDate" type="date" size="xl" class="w-full" />
           </UFormField>
         </div>
-        <UFormField name="league" :label="$t('season.league')" :hint="$t('common.optional')">
-          <UInput v-model="status.league" size="xl" class="w-full" />
-        </UFormField>
       </UForm>
     </template>
     <template #footer>
@@ -29,7 +26,7 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 import type { TeamTree, UnitTerm } from '~/types/api'
-import { proposeNewSeason, validatePeriod } from '~/utils/season'
+import { proposeNewSeason, syncSuggestedName, validatePeriod } from '~/utils/season'
 
 const props = defineProps<{ term: UnitTerm, team: TeamTree | null }>()
 const emit = defineEmits<{ created: [id: string] }>()
@@ -37,7 +34,9 @@ const open = defineModel<boolean>('open', { default: false })
 const { t } = useI18n()
 const structure = useStructure()
 
-const status = reactive({ name: '', startDate: '', endDate: '', league: '' })
+const status = reactive({ name: '', startDate: '', endDate: '' })
+// The name last proposed from the dates: a name still equal to it was not typed by hand and follows the dates.
+let suggested = ''
 const submit = ref(false)
 const error = ref('')
 
@@ -46,7 +45,14 @@ watch(open, (v) => {
   error.value = ''
   if (!v) return
   const last = props.team?.seasons[0]
-  Object.assign(status, { league: '', ...(last ? proposeNewSeason(last) : { name: '', startDate: '', endDate: '' }) })
+  Object.assign(status, last ? proposeNewSeason(last) : { name: '', startDate: '', endDate: '' })
+  suggested = status.name
+})
+
+watch(() => [status.startDate, status.endDate], ([start = '', end = '']) => {
+  const next = syncSuggestedName({ name: status.name, suggested, start, end })
+  status.name = next.name
+  suggested = next.suggested
 })
 
 function validate(s: typeof status): FormError[] {
@@ -67,7 +73,6 @@ async function send() {
       name: status.name.trim(),
       startDate: status.startDate,
       endDate: status.endDate,
-      ...(status.league.trim() ? { league: status.league.trim() } : {}),
     })
     open.value = false
     emit('created', s.id)
