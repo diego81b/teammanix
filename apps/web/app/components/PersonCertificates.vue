@@ -60,10 +60,10 @@
           </UFormField>
           <div class="grid gap-4 sm:grid-cols-2">
             <UFormField name="issueDate" :label="$t('certificate.issue')" required>
-              <UInput v-model="form.issueDate" type="date" size="xl" class="w-full" />
+              <UInput :model-value="form.issueDate" type="date" size="xl" class="w-full" @update:model-value="changeIssue" />
             </UFormField>
             <UFormField name="expiryDate" :label="$t('certificate.expiry')" required>
-              <UInput v-model="form.expiryDate" type="date" size="xl" class="w-full" />
+              <UInput :model-value="form.expiryDate" type="date" size="xl" class="w-full" @update:model-value="changeExpiry" />
             </UFormField>
           </div>
         </UForm>
@@ -125,7 +125,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem, FormError } from '@nuxt/ui'
 import type { CertificateDto, CertificateType } from '~/types/api'
-import { checkFile, todayIso, variantCertificate } from '~/utils/certificate'
+import { checkFile, defaultExpiry, todayIso, variantCertificate } from '~/utils/certificate'
 import { formatDate } from '~/utils/date'
 import { validatePeriod } from '~/utils/season'
 
@@ -151,15 +151,26 @@ async function refresh() {
 }
 
 const form = reactive({ open: false, id: '', type: 'competitive' as CertificateType, issueDate: '', expiryDate: '', submit: false, error: '' })
+let expiryEdited = false
 function openForm(c: CertificateDto | null) {
+  const issueDate = c?.issueDate ?? todayIso()
+  expiryEdited = !!c?.expiryDate
   Object.assign(form, {
     open: true,
     id: c?.id ?? '',
     type: c?.type ?? 'competitive',
-    issueDate: c?.issueDate ?? todayIso(),
-    expiryDate: c?.expiryDate ?? '',
+    issueDate,
+    expiryDate: c?.expiryDate ?? defaultExpiry(issueDate),
     error: '',
   })
+}
+function changeIssue(v: string | number | null | undefined) {
+  form.issueDate = String(v ?? '')
+  if (!expiryEdited) form.expiryDate = defaultExpiry(form.issueDate)
+}
+function changeExpiry(v: string | number | null | undefined) {
+  form.expiryDate = String(v ?? '')
+  expiryEdited = form.expiryDate !== ''
 }
 function validate(s: typeof form): FormError[] {
   const err: FormError[] = []

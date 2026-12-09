@@ -45,3 +45,13 @@ export function dueText(daysLeft: number): { key: DueKey, count: number } {
 }
 
 export const todayIso = (): string => new Date().toISOString().slice(0, 10)
+
+/** Same day next year (28 Feb for 29 Feb); empty when `issue` is not a complete valid date. */
+export function defaultExpiry(issue: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(issue)) return ''
+  const d = new Date(`${issue}T00:00:00Z`)
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== issue) return ''
+  const [y, m, g] = issue.split('-') as [string, string, string]
+  const day = m === '02' && g === '29' ? '28' : g
+  return `${String(Number(y) + 1).padStart(4, '0')}-${m}-${day}`
+}

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { checkFile, daysToExpiry, dueText, MAX_BYTE_FILE, variantCertificate } from '../../app/utils/certificate'
+import { checkFile, daysToExpiry, defaultExpiry, dueText, MAX_BYTE_FILE, variantCertificate } from '../../app/utils/certificate'
+
+describe('defaultExpiry', () => {
+  it.each([
+    ['2026-03-15', '2027-03-15'],
+    ['2028-02-29', '2029-02-28'],
+    ['2027-12-31', '2028-12-31'],
+    ['2028-02-28', '2029-02-28'],
+    ['2026-01-01', '2027-01-01'],
+  ])('%s gives %s', (issue, expiry) => expect(defaultExpiry(issue)).toBe(expiry))
+  it.each(['', '2026-03', '2026-13-01', '2026-02-30', 'abc'])('"%s" gives no proposal', (v) => expect(defaultExpiry(v)).toBe(''))
+})
 
 describe('daysToExpiry', () => {
   it('without expiry it is null', () => expect(daysToExpiry(null, '2026-11-06')).toBeNull())
