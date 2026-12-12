@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   groupTeams, seasonContext, teamLabel, teamCreateBody, teamEditBody, validateTeam, NONE, type TeamFields,
-  unitTermOf, clubUnitTerm, staffTeamChoices, filterChoices, seasonToEnroll,
+  unitTermOf, clubUnitTerm, staffTeamChoices, hasFreeStaffTeam, filterChoices, seasonToEnroll,
 } from '../../app/utils/structure'
 import type { SectionDto, SportProfileDto, TeamTree } from '../../app/types/api'
 
@@ -219,6 +219,34 @@ describe('staffTeamChoices', () => {
   it('a player enrollment does not block, nor does a staff one in a season that would not be used', () => {
     const r = staffTeamChoices(tree, [{ seasonId: 'a1', type: 'player' }, { seasonId: 'c2', type: 'staff' }])
     expect(r.map(c => c.state).slice(0, 2)).toEqual(['free', 'free'])
+  })
+})
+
+describe('hasFreeStaffTeam', () => {
+  const draft = (id: string, teamId: string) => ({ id, teamId, name: id, startDate: '2026-09-01', endDate: '2027-06-30', status: 'draft' as const, league: null })
+  const tree = {
+    sections: [],
+    teams: [
+      { ...team('t1', null), seasons: [draft('d1', 't1')] },
+      { ...team('t2', null), seasons: [draft('d2', 't2')] },
+      { ...team('t3', null), seasons: [] },
+    ],
+  }
+
+  it('false when the club has no teams', () => {
+    expect(hasFreeStaffTeam({ sections: [], teams: [] }, [])).toBe(false)
+  })
+
+  it('false when the person is already staff in every team that can take an enrollment', () => {
+    expect(hasFreeStaffTeam(tree, [{ seasonId: 'd1', type: 'staff' }, { seasonId: 'd2', type: 'staff' }])).toBe(false)
+  })
+
+  it('false when the only teams left have no season to enroll into', () => {
+    expect(hasFreeStaffTeam({ sections: [], teams: [tree.teams[2]!] }, [])).toBe(false)
+  })
+
+  it('true when at least one team is free', () => {
+    expect(hasFreeStaffTeam(tree, [{ seasonId: 'd1', type: 'staff' }])).toBe(true)
   })
 })
 

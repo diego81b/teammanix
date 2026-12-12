@@ -161,6 +161,10 @@ export function staffTeamChoices(tree: StructureTree, enrollments: { seasonId: s
   })
 }
 
+export function hasFreeStaffTeam(tree: StructureTree, enrollments: { seasonId: string, type: string }[]): boolean {
+  return staffTeamChoices(tree, enrollments).some(c => c.state === 'free')
+}
+
 /** `NONE` keeps every team, otherwise only the ones of that section. */
 export function filterChoices(choices: TeamChoice[], sectionId: string): TeamChoice[] {
   return sectionId === NONE ? choices : choices.filter(c => c.sectionId === sectionId)

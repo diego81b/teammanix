@@ -59,7 +59,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 id="title-enrollments" class="tm-section-title">{{ $t('person.enrollments') }}</h2>
           <UButton
-            v-if="tree && tree.teams.length && !person.disabled"
+            v-if="canEnrollStaff && !person.disabled"
             color="neutral"
             variant="outline"
             icon="i-tm-plus"
@@ -135,7 +135,7 @@ import type { EnrollmentPersonDto, SportProfileDto, StructureTree } from '~/type
 import { formatDate } from '~/utils/date'
 import { fullName } from '~/utils/roster'
 import { labelPosition } from '~/utils/sport'
-import { teamLabel } from '~/utils/structure'
+import { hasFreeStaffTeam, teamLabel } from '~/utils/structure'
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
@@ -153,6 +153,7 @@ const structure = useStructure()
 const tree = ref<StructureTree | null>(null)
 const profiles = ref<SportProfileDto[]>([])
 const term = computed(() => useUnitStore().term)
+const canEnrollStaff = computed(() => !!tree.value && !!person.value && hasFreeStaffTeam(tree.value, person.value.enrollments))
 const errorAction = ref('')
 const reenabling = ref(false)
 
