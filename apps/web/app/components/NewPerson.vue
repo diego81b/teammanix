@@ -2,7 +2,7 @@
   <UModal v-model:open="open" :title="$t('person.new')" :description="$t('person.newText')">
     <template #body>
       <UAlert v-if="error" color="error" variant="subtle" icon="i-tm-error" :title="error" class="mb-4" />
-      <UForm id="form-person" :state="status" :validate="validate" :validate-on="['change']" @submit="send">
+      <UForm id="form-person" ref="form" :state="status" :validate="validate" :validate-on="['change']" @submit="send">
         <PersonFields v-model="status" />
       </UForm>
     </template>
@@ -25,8 +25,13 @@ const people = usePeople()
 
 const empty = (): PersonFields => ({ name: '', surname: '', birthDate: '', email: '', phone: '' })
 const status = ref<PersonFields>(empty())
+const form = useTemplateRef('form')
 const submit = ref(false)
 const error = ref('')
+
+watch(() => [status.value.email, status.value.phone], () => {
+  if (form.value?.getErrors('contact').length) form.value.validate({ name: 'contact', silent: true })
+})
 
 watch(open, (v) => {
   error.value = ''

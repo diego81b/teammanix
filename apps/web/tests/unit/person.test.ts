@@ -8,7 +8,7 @@ describe('validatePerson', () => {
     expect(validatePerson(empty({ email: 'a@b.it' }))).toContainEqual({ field: 'name', key: 'validation.length' })
   })
   it('at least one contact is required', () => {
-    expect(validatePerson(empty({ name: 'Mario' }))).toContainEqual({ field: 'email', key: 'person.contactRequired' })
+    expect(validatePerson(empty({ name: 'Mario' }))).toContainEqual({ field: 'contact', key: 'person.contactRequired' })
   })
   it('phone alone is enough', () => expect(validatePerson(empty({ name: 'Mario', phone: '3331234567' }))).toEqual([]))
   it('email alone is enough', () => expect(validatePerson(empty({ name: 'Mario', email: 'm@x.it' }))).toEqual([]))

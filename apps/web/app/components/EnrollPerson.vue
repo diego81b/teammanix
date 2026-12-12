@@ -2,7 +2,7 @@
   <UModal v-model:open="open" :title="$t('season.addPeople')" :description="$t('season.addText')">
     <template #body>
       <UAlert v-if="error" color="error" variant="subtle" icon="i-tm-error" :title="error" class="mb-4" />
-      <UForm id="form-enroll" :state="status" :validate="validate" :validate-on="['change']" class="space-y-5" @submit="send">
+      <UForm id="form-enroll" ref="form" :state="status" :validate="validate" :validate-on="['change']" class="space-y-5" @submit="send">
         <div class="flex gap-2" role="group" :aria-label="$t('season.personCheType')">
           <UButton
             :color="fresh ? 'neutral' : 'primary'"
@@ -94,6 +94,7 @@ const NO = 'no'
 const empty = (): PersonFields => ({ name: '', surname: '', birthDate: '', email: '', phone: '' })
 const status = reactive({ personId: '', type: 'player' as EnrollmentType, staffRoleId: '', position: NO, jerseyNumber: '' })
 const fields = ref<PersonFields>(empty())
+const form = useTemplateRef('form')
 const fresh = ref(false)
 const search = ref('')
 const found = ref<PersonDto[]>([])
@@ -126,6 +127,10 @@ watch(search, () => {
   timer = setTimeout(runSearch, 300)
 })
 onBeforeUnmount(() => clearTimeout(timer))
+
+watch(() => [fields.value.email, fields.value.phone], () => {
+  if (form.value?.getErrors('contact').length) form.value.validate({ name: 'contact', silent: true })
+})
 
 watch(open, (v) => {
   error.value = ''

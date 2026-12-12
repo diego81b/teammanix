@@ -9,7 +9,7 @@ export interface PersonFields {
   phone: string
 }
 
-export interface FieldError { field: keyof PersonFields, key: string }
+export interface FieldError { field: keyof PersonFields | 'contact', key: string }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -20,7 +20,7 @@ export function validatePerson(c: PersonFields, today: string = todayIso()): Fie
   if (name < 1 || name > 100) err.push({ field: 'name', key: 'validation.length' })
   const email = c.email.trim()
   const tel = c.phone.trim()
-  if (!email && !tel) err.push({ field: 'email', key: 'person.contactRequired' })
+  if (!email && !tel) err.push({ field: 'contact', key: 'person.contactRequired' })
   if (email && !EMAIL.test(email)) err.push({ field: 'email', key: 'validation.email' })
   if (tel && (tel.length < 5 || tel.length > 30)) err.push({ field: 'phone', key: 'person.phoneNotValid' })
   if (c.birthDate && (!validatePeriod(c.birthDate, c.birthDate) || c.birthDate > today || c.birthDate < '1900-01-01')) {
