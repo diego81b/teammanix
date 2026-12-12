@@ -1,11 +1,9 @@
 <template>
   <section class="space-y-4" aria-labelledby="title-certificates">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 id="title-certificates" class="tm-section-title">{{ $t('certificate.title') }}</h2>
-        <p v-if="list" class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
-          <CertificateBadge :summary="{ status: list.status, expiry: list.expiry }" />
-        </p>
+        <CertificateBadge v-if="list" :summary="{ status: list.status, expiry: list.expiry }" />
       </div>
       <UButton icon="i-tm-plus" size="lg" class="min-h-11" :label="$t('certificate.add')" @click="openForm(null)" />
     </div>
