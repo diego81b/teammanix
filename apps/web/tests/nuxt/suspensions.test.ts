@@ -35,11 +35,6 @@ describe('useSuspensions', () => {
     expect(await s.ofSeason('s1')).toEqual([{ id: 'x1' }])
   })
 
-  it('reads the suspensions of one enrollment', async () => {
-    endpoint('/enrollments/i1/suspensions', { suspensions: [{ id: 'x1' }] })
-    expect(await useSuspensions().ofEnrollment('i1')).toEqual([{ id: 'x1' }])
-  })
-
   it('reads the context of the team screen', async () => {
     endpoint('/seasons/s1/suspensions-context', { canManage: true, people: [] })
     expect(await useSuspensions().context('s1')).toEqual({ canManage: true, people: [] })

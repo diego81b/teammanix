@@ -113,7 +113,23 @@
 
       <PersonCertificates v-if="!person.disabled" :person-id="person.id" />
 
-      <PersonSuspensions :person="person" />
+      <section v-if="links.length" class="space-y-3" aria-labelledby="title-suspensions">
+        <h2 id="title-suspensions" class="tm-section-title">{{ $t('person.suspensionsTitle') }}</h2>
+        <ul class="space-y-2">
+          <li v-for="l in links" :key="l.seasonId">
+            <UButton
+              color="neutral"
+              variant="outline"
+              size="lg"
+              class="min-h-11 w-full justify-start text-left"
+              :ui="{ label: 'whitespace-normal' }"
+              icon="i-tm-ban"
+              :label="$t('person.suspensionsLink', { season: l.season, team: teamLabel(l.section, l.team) })"
+              :to="`/suspensions/${l.seasonId}`"
+            />
+          </li>
+        </ul>
+      </section>
 
       <EnrollStaffTeams
         v-if="tree"
@@ -136,6 +152,7 @@ import { formatDate } from '~/utils/date'
 import { fullName } from '~/utils/roster'
 import { labelPosition } from '~/utils/sport'
 import { hasFreeStaffTeam, teamLabel } from '~/utils/structure'
+import { suspensionLinks } from '~/utils/suspension'
 
 const { t, te, locale } = useI18n()
 const route = useRoute()
@@ -148,12 +165,13 @@ useHead({ title: () => `${person.value ? fullName(person.value) : t('person.titl
 
 const open = reactive({ disable: false, staffTeams: false })
 
-// Structure and profiles only serve the multi-team action: without them the action is hidden.
+// Without the structure tree the multi-team action and the suspensions links stay hidden.
 const structure = useStructure()
 const tree = ref<StructureTree | null>(null)
 const profiles = ref<SportProfileDto[]>([])
 const term = computed(() => useUnitStore().term)
 const canEnrollStaff = computed(() => !!tree.value && !!person.value && hasFreeStaffTeam(tree.value, person.value.enrollments))
+const links = computed(() => (person.value ? suspensionLinks(person.value.enrollments, tree.value) : []))
 const errorAction = ref('')
 const reenabling = ref(false)
 

@@ -676,6 +676,8 @@ const it = {
     reenable: 'Riabilita',
     reenableName: 'Riabilita {name}',
     reenabled: 'Persona riabilitata',
+    suspensionsTitle: 'Squalifiche',
+    suspensionsLink: 'Squalifiche di {season}, {team}',
   },
   certificate: {
     title: 'Certificato medico',

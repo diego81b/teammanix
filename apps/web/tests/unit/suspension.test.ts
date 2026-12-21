@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  MAX_MATCHES, addCompetition, canSuspendOn, forPerson, byUrgency, nextMatchNumber, progress, removeCompetition, splitSuspensions, suggestions, suspensionError, suspensionPayload,
+  MAX_MATCHES, addCompetition, byUrgency, nextMatchNumber, progress, removeCompetition, splitSuspensions, suggestions, suspensionError, suspensionLinks, suspensionPayload,
   type SuspensionDraft,
 } from '../../app/utils/suspension'
-import type { SeasonSuspension } from '../../app/types/api'
+import type { EnrollmentPersonDto, SeasonSuspension, StructureTree } from '../../app/types/api'
 
 const season = { seasonStart: '2026-09-01', seasonEnd: '2027-06-30' }
 const draft = (over: Partial<SuspensionDraft> = {}): SuspensionDraft => ({
@@ -101,20 +101,34 @@ describe('nextMatchNumber', () => {
   })
 })
 
-describe('canSuspendOn', () => {
-  it('is open for a live enrollment of an active person', () => {
-    expect(canSuspendOn({ endedAt: null }, false)).toBe(true)
-  })
-  it('is closed for an ended enrollment or a disabled person', () => {
-    expect(canSuspendOn({ endedAt: '2026-06-30' }, false)).toBe(false)
-    expect(canSuspendOn({ endedAt: null }, true)).toBe(false)
-  })
-})
+describe('suspensionLinks', () => {
+  const tree = {
+    sections: [],
+    teams: [
+      { id: 't1', modulesActive: ['sanctions', 'attendances'] },
+      { id: 't2', modulesActive: ['attendances'] },
+    ],
+  } as unknown as StructureTree
+  const enrollment = (seasonId: string, teamId: string, over: Partial<EnrollmentPersonDto> = {}) =>
+    ({ seasonId, season: `S-${seasonId}`, teamId, team: `Team ${teamId}`, section: null, ...over })
 
-describe('forPerson', () => {
-  it('turns a suspension of one enrollment into the team list shape, so the form can edit it', () => {
-    const s = { id: 'x1', enrollmentId: 'i1', form: 'matches', startDate: '2026-11-10', matchCount: 2, endDate: null, competitions: [], originEventId: null, covered: [], served: 0, remaining: 2, completed: false } as const
-    const out = forPerson(s, { id: 'p1', name: 'Anna', surname: 'Rossi', type: 'player' })
-    expect(out).toEqual({ ...s, personId: 'p1', name: 'Anna', surname: 'Rossi', type: 'player' })
+  it('one link per season for teams with the sanctions module, closed seasons included, order kept', () => {
+    const list = [enrollment('s2', 't1', { section: 'Youth' }), enrollment('s1', 't1')]
+    expect(suspensionLinks(list, tree)).toEqual([
+      { seasonId: 's2', season: 'S-s2', team: 'Team t1', section: 'Youth' },
+      { seasonId: 's1', season: 'S-s1', team: 'Team t1', section: null },
+    ])
+  })
+
+  it.each([
+    ['a team without the sanctions module', [enrollment('s1', 't2')], tree],
+    ['a team missing from the tree', [enrollment('s1', 't9')], tree],
+    ['a tree not loaded', [enrollment('s1', 't1')], null],
+  ])('no link for %s', (_name, list, t) => {
+    expect(suspensionLinks(list, t)).toEqual([])
+  })
+
+  it('two enrollments in the same season give one link', () => {
+    expect(suspensionLinks([enrollment('s1', 't1'), enrollment('s1', 't1', { section: 'Other' })], tree)).toHaveLength(1)
   })
 })

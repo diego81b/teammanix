@@ -672,6 +672,8 @@ const en: typeof it = {
     reenable: 'Re-enable',
     reenableName: 'Re-enable {name}',
     reenabled: 'Person re-enabled',
+    suspensionsTitle: 'Suspensions',
+    suspensionsLink: 'Suspensions for {season}, {team}',
   },
   certificate: {
     title: 'Medical certificate',

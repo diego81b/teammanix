@@ -1,4 +1,4 @@
-import type { CoveredMatch, EnrollmentType, SeasonSuspension, SuspensionFormKind, SuspensionOut } from '../types/api'
+import type { CoveredMatch, EnrollmentPersonDto, SeasonSuspension, StructureTree, SuspensionFormKind } from '../types/api'
 
 /** Same limit as the API. */
 export const MAX_MATCHES = 99
@@ -92,10 +92,17 @@ export const byUrgency = (a: Pick<SeasonSuspension, 'remaining'>, b: Pick<Season
 /** The number of the first covered match not played yet, or null when none is left. */
 export const nextMatchNumber = (covered: readonly CoveredMatch[]): number | null => covered.find(c => !c.served)?.number ?? null
 
-/** A suspension can be recorded on a live enrollment of an active person. The API checks the season state again. */
-export const canSuspendOn = (enrollment: { endedAt: string | null }, personDisabled: boolean): boolean => !enrollment.endedAt && !personDisabled
+export interface SuspensionLink { seasonId: string, season: string, team: string, section: string | null }
 
-/** A suspension read from one enrollment, in the shape of the team list, so the form edits it the same way. */
-export const forPerson = (s: SuspensionOut, p: { id: string, name: string, surname: string | null, type: EnrollmentType }): SeasonSuspension => ({
-  ...s, personId: p.id, name: p.name, surname: p.surname, type: p.type,
-})
+export function suspensionLinks(
+  enrollments: readonly Pick<EnrollmentPersonDto, 'seasonId' | 'season' | 'teamId' | 'team' | 'section'>[],
+  tree: StructureTree | null,
+): SuspensionLink[] {
+  if (!tree) return []
+  const withModule = new Set(tree.teams.filter(t => t.modulesActive.includes('sanctions')).map(t => t.id))
+  const links = new Map<string, SuspensionLink>()
+  for (const e of enrollments) {
+    if (withModule.has(e.teamId) && !links.has(e.seasonId)) links.set(e.seasonId, { seasonId: e.seasonId, season: e.season, team: e.team, section: e.section })
+  }
+  return [...links.values()]
+}

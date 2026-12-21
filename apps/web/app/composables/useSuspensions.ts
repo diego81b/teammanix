@@ -12,8 +12,6 @@ export function useSuspensions() {
     mine: () => api<MyEnrollmentSuspensions[]>('/suspensions/me'),
     /** The team's suspensions, with who they are for. Staff, managers and the admin. */
     ofSeason: (seasonId: string) => api<SeasonSuspension[]>(`/seasons/${seasonId}/suspensions`),
-    /** One enrollment's suspensions: the person, staff, managers in scope and the admin read them. */
-    ofEnrollment: (enrollmentId: string) => api<{ suspensions: SuspensionOut[] }>(`/enrollments/${enrollmentId}/suspensions`).then(r => r.suspensions),
     /** Season dates, who can be suspended and whether the reader may record. */
     context: (seasonId: string) => api<SuspensionContext>(`/seasons/${seasonId}/suspensions-context`),
     create: (enrollmentId: string, body: SuspensionBody) =>
