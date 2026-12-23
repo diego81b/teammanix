@@ -48,7 +48,7 @@ If the API is not ready, `e2e/global-setup.ts` stops immediately and prints the 
 - 1440 px: the content fills the width after the sidebar.
 - 1920 px: h1 32 px, sidebar at the left edge, 248 px wide, content box 1280 px centered in the remaining width, gutter 24 px, one 32 px gap between page blocks, the 768 px column of the four narrow pages, the auth card (440 px) and legal column (768 px) widths, 16 px body text on the reference elements of structure, people, season and roster pages and on the auth and legal intro paragraphs, and the call-up action bar on the content box.
 
-16 px body text elsewhere is not asserted by the sweep. It stays a page edit rule (see `CLAUDE.md`, "Layout e tipografia").
+16 px body text elsewhere is not asserted by the sweep. It stays a page edit rule (see `apps/web/CLAUDE.md`, "Layout e tipografia").
 
 The geometry lives in pure functions (`e2e/layout-checks.ts`, tested by `tests/unit/layout-checks.test.ts`), so a bug in a measurement cannot turn into a false green. `tests/unit/layout-sources.test.ts` covers the rules the browser cannot reach, such as alternate h1 states, and runs with `npm run test:unit` (no browser, no API): no h1 carries a size or weight class, every page root carries `tm-page`, exactly four pages carry `tm-page--narrow`, no `max-w-3xl` remains, and `app/assets/css/tokens.css` equals the output of `theme-transform.mjs` for `mockup/ui/css/tokens.css`.
 
