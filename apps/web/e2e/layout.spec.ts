@@ -82,7 +82,7 @@ const PAGES: PageDef[] = [
   { name: 'profile', path: () => '/profile', layout: 'default', session: 'admin', blocks: 5, narrow: true },
   { name: 'seasons/[id]', path: f => `/seasons/${f.seasonId}`, layout: 'default', session: 'admin', blocks: 2, shots: [390, 1920], inputs: true },
   { name: 'seasons/[id]/new', path: f => `/seasons/${f.seasonId}/new`, layout: 'default', session: 'admin', blocks: 4, narrow: true },
-  { name: 'settings', path: () => '/settings', layout: 'default', session: 'admin', blocks: 4, narrow: true },
+  { name: 'settings', path: () => '/settings', layout: 'default', session: 'admin', blocks: 2 },
   { name: 'statistics', path: () => '/statistics', layout: 'default', session: 'admin', blocks: 2 },
   { name: 'statistics/[seasonId]', path: f => `/statistics/${f.seasonId}`, layout: 'default', session: 'admin', blocks: 4 },
   { name: 'structure', path: () => '/structure', layout: 'default', session: 'admin', blocks: 2, shots: [390, 1920] },
@@ -486,4 +486,46 @@ test.describe('1920x1080', () => {
       }
     })
   }
+})
+
+test.describe('settings index', () => {
+  const settings = PAGES.find(x => x.name === 'settings')!
+  const index = (page: Page) => page.getByRole('navigation', { name: 'Sezioni delle impostazioni' })
+  const sections = (page: Page) => page.locator('main section')
+
+  test('settings at 390px has no index and keeps one gap between sections', async ({ page }) => {
+    await open(page, settings, PHONE)
+    await expect(sections(page)).toHaveCount(3)
+    await expect(index(page)).toBeHidden()
+    const boxes = await sections(page).evaluateAll(els => els.map(e => ({ y: e.getBoundingClientRect().y, height: e.getBoundingClientRect().height })))
+    expect(blockGaps(boxes).map(g => Math.round(g))).toEqual([GAP.phone, GAP.phone])
+  })
+
+  for (const viewport of [{ width: 1024, height: 768 }, LAPTOP]) {
+    test(`settings at ${viewport.width}px puts the index left and the sections up to the content edge`, async ({ page }) => {
+      await open(page, settings, viewport)
+      await expect(sections(page)).toHaveCount(3)
+      await expect(index(page)).toBeVisible()
+      const s = await snapshot(page)
+      const nav = (await index(page).boundingBox())!
+      const section = (await sections(page).first().boundingBox())!
+      expect(horizontalOverflow(s.scrollWidth, s.clientWidth)).toBe(false)
+      expect(Math.round(nav.width)).toBe(200)
+      expect(nav.x + nav.width).toBeLessThan(section.x)
+      expect(Math.abs(section.x + section.width - (s.content!.x + s.content!.width - s.padding!.right))).toBeLessThanOrEqual(1)
+    })
+  }
+
+  test('settings index scrolls to the staff roles and marks the entry', async ({ page }) => {
+    await open(page, settings, { width: 1440, height: 420 })
+    await expect(sections(page)).toHaveCount(3)
+    const entry = index(page).getByRole('link', { name: 'Ruoli dello staff' })
+    await expect(index(page).getByRole('link').first()).toHaveAttribute('aria-current', 'location')
+    await entry.click()
+    await expect(entry).toHaveAttribute('aria-current', 'location')
+    const heading = page.getByRole('heading', { name: 'Ruoli dello staff' })
+    await expect(heading).toBeInViewport()
+    const header = (await page.locator('header').first().boundingBox())!
+    expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height)
+  })
 })

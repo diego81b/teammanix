@@ -1084,6 +1084,7 @@ const fr: typeof it = {
     title: 'Paramètres du club',
     text: 'Règles valables pour tout le club. Chaque modification est enregistrée tout de suite.',
     saved: 'Paramètre enregistré.',
+    indexLabel: 'Sections des paramètres',
     groups: {
       certificates: 'Certificats médicaux',
       callups: 'Convocations',

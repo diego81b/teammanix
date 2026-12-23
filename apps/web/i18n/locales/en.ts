@@ -1084,6 +1084,7 @@ const en: typeof it = {
     title: 'Club settings',
     text: 'Rules that apply to the whole club. Every change is saved right away.',
     saved: 'Setting saved.',
+    indexLabel: 'Settings sections',
     groups: {
       certificates: 'Medical certificates',
       callups: 'Call-ups',

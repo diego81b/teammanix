@@ -1088,6 +1088,7 @@ const it = {
     title: 'Impostazioni della società',
     text: 'Regole che valgono per tutta la società. Ogni modifica viene salvata subito.',
     saved: 'Impostazione salvata.',
+    indexLabel: 'Sezioni delle impostazioni',
     groups: {
       certificates: 'Certificati medici',
       callups: 'Convocazioni',
