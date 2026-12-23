@@ -20,14 +20,16 @@ const profiles = [
 const calls: string[] = []
 let teams: { sportProfile: string }[] = []
 let structureStatus = 200
+let profilesStatus = 200
+const failure = (status: number) => new Response('{}', { status, headers: { 'content-type': 'application/json' } })
 
 registerEndpoint('/api/structure', () => {
   calls.push('structure')
-  return structureStatus === 200 ? { sections: [], teams } : new Response('{}', { status: structureStatus, headers: { 'content-type': 'application/json' } })
+  return structureStatus === 200 ? { sections: [], teams } : failure(structureStatus)
 })
 registerEndpoint('/api/sport-profiles', () => {
   calls.push('profiles')
-  return profiles
+  return profilesStatus === 200 ? profiles : failure(profilesStatus)
 })
 
 function login(m: Membership) {
@@ -45,6 +47,7 @@ beforeEach(() => {
   calls.length = 0
   teams = []
   structureStatus = 200
+  profilesStatus = 200
 })
 
 describe('unit store', () => {
@@ -118,5 +121,59 @@ describe('unit store', () => {
     const second = unit.refresh()
     await Promise.all([first, second])
     expect(unit.term).toBe('group')
+  })
+
+  it('knows from the tree alone whether the club has teams', async () => {
+    login(admin)
+    const unit = useUnitStore()
+    await unit.refresh()
+    expect(unit.hasTeams).toBe(false)
+    teams = [{ sportProfile: 'football' }]
+    await unit.refresh()
+    expect(unit.hasTeams).toBe(true)
+    teams = []
+    profilesStatus = 500
+    await unit.refresh()
+    expect(unit.hasTeams).toBe(false)
+    expect(unit.pending).toBe(false)
+  })
+
+  it('forgets whether there are teams when the tree fails or the club changes', async () => {
+    login(admin)
+    const unit = useUnitStore()
+    await unit.refresh()
+    structureStatus = 500
+    await unit.refresh()
+    expect(unit.hasTeams).toBeUndefined()
+    structureStatus = 200
+    await unit.refresh()
+    expect(unit.hasTeams).toBe(false)
+    login(manager)
+    const next = unit.refresh()
+    expect(unit.hasTeams).toBeUndefined()
+    await next
+    expect(unit.hasTeams).toBeUndefined()
+  })
+
+  it('records the teams a page hands over and keeps the term without profiles', () => {
+    const unit = useUnitStore()
+    unit.term = 'group'
+    unit.apply([{ sportProfile: 'fencing' }], [])
+    expect(unit.hasTeams).toBe(true)
+    expect(unit.term).toBe('group')
+    unit.apply([], [])
+    expect(unit.hasTeams).toBe(false)
+  })
+
+  it('is no longer pending when a page hands over its tree during a refresh', async () => {
+    login(admin)
+    const unit = useUnitStore()
+    const running = unit.refresh()
+    expect(unit.pending).toBe(true)
+    unit.apply([{ sportProfile: 'fencing' }], [])
+    expect(unit.pending).toBe(false)
+    await running
+    expect(unit.pending).toBe(false)
+    expect(unit.hasTeams).toBe(true)
   })
 })

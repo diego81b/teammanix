@@ -5,7 +5,7 @@ import { go, PASSWORD, uniqueEmail } from './helpers'
 import { blockGaps, centeredInRemaining, fillsRemaining, horizontalOverflow, sameEdges, touchViolations, type Box, type Target } from './layout-checks'
 
 /**
- * Layout sweep: all 37 pages at 390 (phone), 768 (smallest desktop), 1440 (below the cap) and 1920 (above it),
+ * Layout sweep: all 37 pages (plus the home of an empty club) at 390 (phone), 768 (smallest desktop), 1440 (below the cap) and 1920 (above it),
  * plus the player views of the call-up and attendance pages at 390 and 1920 only.
  * One test per page and viewport; the checks of a page are soft, so one wrong value does not hide the next.
  * Sessions come from the API and are seeded in localStorage: no UI login, the dev throttle allows 10 logins a minute.
@@ -34,7 +34,7 @@ const SHOTS = process.env.LAYOUT_SHOTS
 const LOG = !!process.env.LAYOUT_LOG
 const SHOTS_DIR = `test-results/layout-${SHOTS}`
 
-type SessionKey = 'admin' | 'member' | 'noClub' | 'twoClubs' | 'incomplete'
+type SessionKey = 'admin' | 'member' | 'noClub' | 'twoClubs' | 'incomplete' | 'emptyClub'
 
 interface Fixture {
   sessions: Record<SessionKey, SessionDto>
@@ -68,6 +68,7 @@ const LEGAL_BODY = 'main .tm-legale-corpo > p'
 
 const PAGES: PageDef[] = [
   { name: 'home', path: () => '/', layout: 'default', session: 'admin', blocks: 2 },
+  { name: 'home (first steps)', path: () => '/', layout: 'default', session: 'emptyClub', blocks: 2, view: 'main section[aria-labelledby="first-steps-title"]' },
   { name: 'absences', path: () => '/absences', layout: 'default', session: 'admin', blocks: 2 },
   { name: 'archive', path: () => '/archive', layout: 'default', session: 'admin', blocks: 3, inputs: true },
   // An admin with no events of their own is sent on to the first team calendar, so /calendar needs an enrolled member.
@@ -174,8 +175,10 @@ async function buildFixture(): Promise<Fixture> {
   // An invitation still open with a long address: /invitations then shows the resend and revoke buttons next to it (AC-5 at 768).
   await call('POST', '/invitations', admin, { email: uniqueEmail('layout-open-invitation-for-a-long-address'), role: 'admin' })
 
+  const emptyClub = await call<SessionDto>('POST', '/club', (await verifiedSession(uniqueEmail('layout-empty'), 'Elia')).accessToken, { name: 'ASD Vuota', acceptDpa: true })
+
   return {
-    sessions: { admin: club, member, noClub, twoClubs, incomplete },
+    sessions: { admin: club, member, noClub, twoClubs, incomplete, emptyClub },
     seasonId: season.id,
     futureEventId: future.id,
     pastEventId: past.id,

@@ -1284,6 +1284,27 @@ const en: typeof it = {
     nextEmpty: 'No event planned.',
     nextEmptyHint: 'When one of your teams plans an event, you will see it here.',
     openCalendar: 'Open the calendar',
+    firstSteps: {
+      title: 'First steps',
+      text: 'Three steps to start using your club.',
+      team: {
+        title: 'Create the first team',
+        text: 'Choose the sport and give the team a name.',
+        action: 'Create a team',
+      },
+      season: {
+        title: 'Open a season',
+        text: 'Available after you create the first team.',
+      },
+      invite: {
+        title: 'Invite people',
+        text: 'Invite managers, staff and players.',
+        action: 'Go to invitations',
+      },
+    },
+    noTeam: {
+      text: 'No team with a season in progress.',
+    },
   },
 }
 

@@ -5,14 +5,16 @@
       <p class="text-muted">{{ session.active?.name }}</p>
     </div>
 
-    <UAlert v-if="error" color="error" variant="subtle" icon="i-tm-error" :title="error">
+    <UAlert v-if="error && view !== 'first-steps'" color="error" variant="subtle" icon="i-tm-error" :title="error">
       <template #actions>
         <UButton color="neutral" variant="outline" :label="$t('common.retry')" @click="load" />
       </template>
     </UAlert>
-    <p v-if="loading && !loaded" class="text-sm text-muted" role="status">{{ $t('common.loading') }}</p>
+    <p v-if="waiting" class="text-sm text-muted" role="status">{{ $t('common.loading') }}</p>
 
-    <UCard v-if="loaded" :ui="{ root: 'rounded-2xl' }">
+    <DashboardFirstSteps v-if="view === 'first-steps'" />
+    <p v-else-if="view === 'member-no-team'">{{ $t('home.noTeam.text') }}</p>
+    <UCard v-else-if="loaded && view !== 'loading'" :ui="{ root: 'rounded-2xl' }">
       <div class="flex items-start gap-3">
         <UIcon :name="next ? 'i-tm-calendar' : 'i-tm-calendar-x'" class="mt-0.5 size-6 shrink-0 text-primary" aria-hidden="true" />
         <div class="min-w-0 flex-1 space-y-2">
@@ -41,6 +43,7 @@
 <script setup lang="ts">
 import type { CalendarEntryDto } from '~/types/api'
 import { eventHeading } from '~/utils/calendar'
+import { homeView, memberHasTeam } from '~/utils/dashboard'
 import { formatDay } from '~/utils/date'
 import { splitInstant } from '~/utils/event'
 
@@ -48,9 +51,16 @@ const { t, locale } = useI18n()
 useHead({ title: () => `${t('home.title')} · TeamManix` })
 const session = useSessionStore()
 const calendar = useCalendar()
+const unit = useUnitStore()
 
-const { data, loading, error, reload: load } = useLoad(async () => ({ next: await calendar.next() }))
+const { data, loading, error, reload: load } = useLoad(async () => {
+  if (session.isAdmin) return { next: await calendar.next() }
+  const memberTeams = memberHasTeam(await calendar.seasons())
+  return { memberTeams, next: memberTeams ? await calendar.next() : null }
+})
+const view = computed(() => homeView({ admin: session.isAdmin, hasTeams: unit.hasTeams, pending: unit.pending, memberTeams: data.value?.memberTeams }))
 const loaded = computed(() => data.value !== null)
+const waiting = computed(() => view.value !== 'first-steps' && ((loading.value && !loaded.value) || (view.value === 'loading' && !error.value)))
 const next = computed<CalendarEntryDto | null>(() => data.value?.next ?? null)
 const heading = computed(() => (next.value ? eventHeading(next.value, key => t(key)) : ''))
 

@@ -51,6 +51,16 @@ describe('navGroups', () => {
     expect(keys(tabs)).toEqual(['home', 'calendar', 'absences', 'statistics'])
   })
 
+  it.each([
+    [false, ['home'], ['home', 'teams', 'people']],
+    [true, ['home', 'calendar'], ['home', 'calendar', 'teams', 'people']],
+    [undefined, ['home', 'calendar'], ['home', 'calendar', 'teams', 'people']],
+  ])('with hasTeams %s shows %j in the menu and %j in the tab bar', (hasTeams, personal, tabs) => {
+    const audience = { admin: true, linked: false, hasTeams }
+    expect(keys(navGroups(audience)[0]!.entries)).toEqual(personal)
+    expect(keys(mobileNav(audience).tabs)).toEqual(tabs)
+  })
+
   it('points every entry to a distinct path', () => {
     const paths = navGroups(aud(true)).flatMap(g => g.entries.map(e => e.to))
     expect(new Set(paths).size).toBe(paths.length)

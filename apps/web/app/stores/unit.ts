@@ -8,31 +8,36 @@ import { clubUnitTerm } from '~/utils/structure'
  */
 export const useUnitStore = defineStore('unit', () => {
   const term = ref<UnitTerm>('team')
+  const hasTeams = ref<boolean>()
+  const pending = ref(false)
   // A club change or a second call can overtake a slower answer: only the last call may write.
   let last = 0
 
   async function refresh() {
     const call = ++last
     const session = useSessionStore()
+    hasTeams.value = undefined
     if (!session.token || !session.isAdmin) {
       term.value = 'team'
+      pending.value = false
       return
     }
-    try {
-      const structure = useStructure()
-      const [tree, profiles] = await Promise.all([structure.tree(), structure.profiles()])
-      if (call === last) term.value = clubUnitTerm(profiles, tree.teams)
-    }
-    catch {
-      if (call === last) term.value = 'team'
-    }
+    pending.value = true
+    const structure = useStructure()
+    const [tree, profiles] = await Promise.allSettled([structure.tree(), structure.profiles()])
+    if (call !== last) return
+    hasTeams.value = tree.status === 'fulfilled' ? tree.value.teams.length > 0 : undefined
+    term.value = tree.status === 'fulfilled' && profiles.status === 'fulfilled' ? clubUnitTerm(profiles.value, tree.value.teams) : 'team'
+    pending.value = false
   }
 
-  /** A page that already holds the tree and the profiles hands them over, with no request. */
+  /** A page that already holds the tree hands it over, with no request. */
   function apply(teams: { sportProfile: string }[], profiles: SportProfileDto[]) {
     last++
-    term.value = clubUnitTerm(profiles, teams)
+    hasTeams.value = teams.length > 0
+    pending.value = false
+    if (profiles.length) term.value = clubUnitTerm(profiles, teams)
   }
 
-  return { term, refresh, apply }
+  return { term, hasTeams, pending, refresh, apply }
 })

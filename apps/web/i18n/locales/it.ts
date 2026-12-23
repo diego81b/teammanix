@@ -1288,6 +1288,27 @@ const it = {
     nextEmpty: 'Nessun evento in programma.',
     nextEmptyHint: 'Quando una delle tue squadre pianificherà un evento, lo vedrai qui.',
     openCalendar: 'Apri il calendario',
+    firstSteps: {
+      title: 'Primi passi',
+      text: 'Tre passi per iniziare a usare la società.',
+      team: {
+        title: 'Crea la prima squadra',
+        text: 'Scegli lo sport e dai un nome alla squadra.',
+        action: 'Crea una squadra',
+      },
+      season: {
+        title: 'Apri una stagione',
+        text: 'Disponibile dopo aver creato la prima squadra.',
+      },
+      invite: {
+        title: 'Invita le persone',
+        text: 'Invita dirigenti, staff e giocatori.',
+        action: 'Vai agli inviti',
+      },
+    },
+    noTeam: {
+      text: 'Nessuna squadra con stagione in corso.',
+    },
   },
 }
 

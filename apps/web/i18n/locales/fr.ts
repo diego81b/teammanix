@@ -1284,6 +1284,27 @@ const fr: typeof it = {
     nextEmpty: 'Aucun événement prévu.',
     nextEmptyHint: 'Quand l\'une de vos équipes planifiera un événement, vous le verrez ici.',
     openCalendar: 'Ouvrir le calendrier',
+    firstSteps: {
+      title: 'Premiers pas',
+      text: 'Trois étapes pour commencer à utiliser votre club.',
+      team: {
+        title: 'Créez la première équipe',
+        text: 'Choisissez le sport et donnez un nom à l\'équipe.',
+        action: 'Créer une équipe',
+      },
+      season: {
+        title: 'Ouvrez une saison',
+        text: 'Disponible après la création de la première équipe.',
+      },
+      invite: {
+        title: 'Invitez les personnes',
+        text: 'Invitez les dirigeants, le staff et les joueurs.',
+        action: 'Aller aux invitations',
+      },
+    },
+    noTeam: {
+      text: 'Aucune équipe avec une saison en cours.',
+    },
   },
 }
 

@@ -25,25 +25,26 @@ async function setup() {
   }).toBeTruthy()
   await call('POST', '/auth/verify-email', null, { token })
   const session = await call<{ accessToken: string }>('POST', '/auth/login', null, { email, password: PASSWORD })
-  await call('POST', '/club', session.accessToken, { name: 'ASD Menu', acceptDpa: true })
-  return { email }
+  const club = await call<{ accessToken: string }>('POST', '/club', session.accessToken, { name: 'ASD Menu', acceptDpa: true })
+  return { email, clubToken: club.accessToken }
 }
 
-test('an admin with no person record sees Home and Calendario next to the club group, with the account menu reduced to account things', async ({ page }) => {
+test('an admin of a club with no teams and no person record sees Home next to the club group, with the account menu reduced to account things', async ({ page }) => {
   const { email } = await setup()
   await login(page, email)
   await expect(page.getByRole('heading', { name: 'Ciao, Ada' })).toBeVisible()
 
   const sidebar = page.getByRole('navigation', { name: 'Navigazione principale' }).first()
-  await expect(sidebar.getByRole('group', { name: 'Il mio spazio' }).getByRole('link')).toHaveText(['Home', 'Calendario'])
-  await expect(sidebar.getByRole('group', { name: 'Società' }).getByRole('link')).toHaveText(['Squadre', 'Persone', 'Inviti e ruoli', 'Impostazioni'])
+  await expect(sidebar.getByRole('group', { name: 'Il mio spazio' }).getByRole('link')).toHaveText(['Home'])
+  await expect(sidebar.getByRole('group', { name: 'Società' }).getByRole('link')).toHaveText(['Squadre', 'Persone', 'Inviti e ruoli', 'Società', 'Impostazioni'])
 
   await page.getByRole('button', { name: 'Menu dell\'account' }).click()
   await expect(page.getByRole('menuitem')).toHaveText(['Profilo e notifiche', 'Cambia società', 'Esci'])
 })
 
 test('on a phone the admin reaches the club pages from the "Altro" sheet, which closes on navigation and gives the focus back', async ({ page }) => {
-  const { email } = await setup()
+  const { email, clubToken } = await setup()
+  await call('POST', '/teams', clubToken, { name: 'Under 15', sportProfile: 'football' })
   await page.setViewportSize({ width: 400, height: 800 })
   await login(page, email)
   await expect(page.getByRole('heading', { name: 'Ciao, Ada' })).toBeVisible()
@@ -54,7 +55,7 @@ test('on a phone the admin reaches the club pages from the "Altro" sheet, which 
   const more = tabs.getByRole('button', { name: 'Altro' })
   await more.click()
   const sheet = page.getByRole('dialog', { name: 'Altro' })
-  await expect(sheet.getByRole('link')).toHaveText(['Inviti e ruoli', 'Impostazioni'])
+  await expect(sheet.getByRole('link')).toHaveText(['Inviti e ruoli', 'Società', 'Impostazioni'])
   for (const link of await sheet.getByRole('link').all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
 
   await sheet.getByRole('link', { name: 'Impostazioni' }).click()

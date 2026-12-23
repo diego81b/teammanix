@@ -166,7 +166,7 @@ function sectionMenu(s: SectionDto): DropdownMenuItem[][] {
 // Every load hands the tree to the unit store, so a first group or a changed discipline updates the menu with no reload.
 async function load() {
   await reload()
-  if (data.value && profiles.value.length) unit.apply(data.value.teams, profiles.value)
+  if (data.value) unit.apply(data.value.teams, profiles.value)
 }
 
 onMounted(async () => {
@@ -175,6 +175,6 @@ onMounted(async () => {
     profiles.value = await structure.profiles()
   }
   catch { /* without profiles the sport code is shown */ }
-  if (data.value && profiles.value.length) unit.apply(data.value.teams, profiles.value)
+  if (data.value) unit.apply(data.value.teams, profiles.value)
 })
 </script>
