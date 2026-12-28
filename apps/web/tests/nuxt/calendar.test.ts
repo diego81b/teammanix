@@ -19,14 +19,4 @@ describe('useCalendar', () => {
     expect(await c.mine()).toEqual([{ id: 'e1', teamName: 'U14' }])
     expect(await c.seasons()).toEqual([{ seasonId: 's1', teamName: 'U14' }])
   })
-
-  it('reads the next event', async () => {
-    registerEndpoint('/api/calendar/next', () => ({ id: 'e2', teamName: 'U16' }))
-    expect(await useCalendar().next()).toEqual({ id: 'e2', teamName: 'U16' })
-  })
-
-  it('the next event is null when the API has nothing to show (empty body)', async () => {
-    registerEndpoint('/api/calendar/next', () => new Response(null, { status: 200 }))
-    expect(await useCalendar().next()).toBeNull()
-  })
 })

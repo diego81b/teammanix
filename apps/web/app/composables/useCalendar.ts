@@ -8,7 +8,6 @@ export function useCalendar() {
     mine: () => api<CalendarEntryDto[]>('/calendar/me'),
     /** Team seasons whose calendar the person can open. */
     seasons: () => api<CalendarSeasonDto[]>('/calendar/teams'),
-    /** Next event for the home. The API answers an empty body when nothing is coming. */
-    next: async () => (await api<CalendarEntryDto | null | ''>('/calendar/next')) || null,
+    upcoming: () => api<CalendarEntryDto[]>('/calendar/upcoming'),
   }
 }

@@ -236,4 +236,49 @@ describe('calendar: team and personal views', () => {
       expect((await get(s.player.token, '/calendar/next')).body).toBeNull();
     });
   });
+
+  describe('upcoming events for the home', () => {
+    it('a player in two teams gets the first 5 events of both, merged by date and named, a coach only their team', async () => {
+      const s = await club('cal-up1@test.it', true);
+      const planned: { id: string }[] = [];
+      for (let day = 1; day <= 7; day++) {
+        const [coach, team] = day % 2 ? [s.coach1, s.t1] : [s.coach2, s.t2];
+        planned.push(await plan(coach.token, team.teamId, day));
+      }
+      const r = await get(s.player.token, '/calendar/upcoming');
+      expect(r.status).toBe(200);
+      expect(ids(r.body)).toEqual(ids(planned.slice(0, 5)));
+      expect(r.body.map((e: { teamName: string }) => e.teamName)).toEqual(['T1', 'T2', 'T1', 'T2', 'T1']);
+      expect(ids((await get(s.coach1.token, '/calendar/upcoming')).body)).toEqual(ids(planned.filter((_, i) => i % 2 === 0)));
+    });
+
+    it('events hidden by a closed enrollment do not shorten the list across pages, simultaneous ones keep one order', async () => {
+      const s = await club('cal-up2@test.it', true);
+      const early = await plan(s.coach1.token, s.t1.teamId, 3);
+      for (let i = 0; i < 50; i++) await plan(s.coach1.token, s.t1.teamId, 20);
+      const together = inDays(30);
+      const tied: { id: string }[] = [];
+      for (let i = 0; i < 4; i++) tied.push(await post(s.coach2.token, `/teams/${s.t2.teamId}/events`, together));
+      await plan(s.coach2.token, s.t2.teamId, 31);
+      const em = t.orm.em.fork();
+      await em.nativeUpdate(Enrollment, { id: s.player.enrollmentId }, { endedAt: ymd(10) }, { filters: false });
+      const r = await get(s.player.token, '/calendar/upcoming');
+      expect(ids(r.body)).toEqual([early.id, ...ids(tied).sort()]);
+    });
+
+    it('an admin enrolled in one team still gets the events of every team of the club, and of no other club', async () => {
+      const s = await club('cal-up3@test.it');
+      const other = await club('cal-up3b@test.it');
+      const email = 'cal-up3@test.it';
+      const person = await post(s.admin, '/people', { name: 'Ada', surname: 'Verdi', birthDate: '1985-02-03', email });
+      await post(s.admin, `/seasons/${s.t1.seasonId}/enrollments`, { personId: person.id, type: 'player' });
+      await post(s.admin, '/invitations', { email, role: 'player', personId: person.id });
+      const acc = await t.req('POST', '/invitations/accept', { token: s.admin, body: { token: t.tokenInvitation(email) } });
+      expect(acc.status).toBe(200);
+      const a = await plan(s.coach1.token, s.t1.teamId, 3);
+      const b = await plan(s.coach2.token, s.t2.teamId, 4);
+      await plan(other.coach1.token, other.t1.teamId, 2);
+      expect(ids((await get(acc.body.accessToken, '/calendar/upcoming')).body)).toEqual([a.id, b.id]);
+    });
+  });
 });

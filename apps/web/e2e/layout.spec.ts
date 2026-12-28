@@ -67,7 +67,7 @@ const AUTH_BODY = 'main h1 + p'
 const LEGAL_BODY = 'main .tm-legale-corpo > p'
 
 const PAGES: PageDef[] = [
-  { name: 'home', path: () => '/', layout: 'default', session: 'admin', blocks: 2 },
+  { name: 'home', path: () => '/', layout: 'default', session: 'admin', blocks: 2, view: 'main section[aria-labelledby="next-events-title"]' },
   { name: 'home (first steps)', path: () => '/', layout: 'default', session: 'emptyClub', blocks: 2, view: 'main section[aria-labelledby="first-steps-title"]' },
   { name: 'absences', path: () => '/absences', layout: 'default', session: 'admin', blocks: 2 },
   { name: 'archive', path: () => '/archive', layout: 'default', session: 'admin', blocks: 3, inputs: true },

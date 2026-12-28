@@ -1,6 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 import type { AuthContext } from '../common/auth-context';
 import { CurrentAuth } from '../common/decorators';
+import { UPCOMING_HOME } from './calendar.rules';
 import { CalendarService } from './calendar.service';
 
 /** Read only views. Writes to events stay in `EventsController`, under the `events.manage` policy. */
@@ -24,5 +25,10 @@ export class CalendarController {
   @Get('next')
   next(@CurrentAuth() a: AuthContext) {
     return this.calendar.next(a);
+  }
+
+  @Get('upcoming')
+  upcoming(@CurrentAuth() a: AuthContext) {
+    return this.calendar.upcoming(a, UPCOMING_HOME);
   }
 }

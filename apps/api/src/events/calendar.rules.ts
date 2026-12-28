@@ -4,6 +4,8 @@ import { localDate } from './event.rules';
 
 /** Pure rules for the calendar views. No DB, no Nest. */
 
+export const UPCOMING_HOME = 5;
+
 /**
  * Whether an enrollment still shows an event. An open enrollment shows every event of the season. A closed one
  * (promotion, transfer) shows the events up to its end day, in the club's local time, and none after it: the person

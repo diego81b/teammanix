@@ -1280,7 +1280,7 @@ const fr: typeof it = {
   home: {
     title: 'Accueil',
     greeting: 'Bonjour, {name}',
-    nextTitle: 'Prochain événement',
+    nextTitle: 'Prochains événements',
     nextEmpty: 'Aucun événement prévu.',
     nextEmptyHint: 'Quand l\'une de vos équipes planifiera un événement, vous le verrez ici.',
     openCalendar: 'Ouvrir le calendrier',

@@ -16,8 +16,9 @@ const player: Membership = { ...admin, roles: [] }
 
 let seasons: { seasonStatus: string }[] = []
 let seasonsStatus = 200
+let upcoming: object[] = []
 
-registerEndpoint('/api/calendar/next', () => '')
+registerEndpoint('/api/calendar/upcoming', () => upcoming)
 registerEndpoint('/api/calendar/teams', () => seasonsStatus === 200
   ? seasons
   : new Response('{}', { status: seasonsStatus, headers: { 'content-type': 'application/json' } }))
@@ -43,6 +44,7 @@ beforeEach(() => {
   useUnitStore().hasTeams = undefined
   seasons = []
   seasonsStatus = 200
+  upcoming = []
 })
 
 describe('home', () => {
@@ -64,12 +66,32 @@ describe('home', () => {
     expect(wrapper.text()).not.toContain('Next event')
   })
 
-  it('shows the next event card to a member with a season in progress', async () => {
+  it('lists the next events of a member\'s teams, each row linking to its season calendar', async () => {
     login(player)
     seasons = [{ seasonStatus: 'active' }]
+    const event = { type: 'training', title: null, opponent: null, venue: null, homeAway: null }
+    upcoming = [
+      { ...event, id: 'e1', seasonId: 's1', teamName: 'U14', start: '2027-01-10T17:00:00.000Z', end: '2027-01-10T18:30:00.000Z' },
+      { ...event, id: 'e2', seasonId: 's2', teamName: 'U16', start: '2027-01-11T17:00:00.000Z', end: '2027-01-11T18:30:00.000Z' },
+    ]
     const wrapper = await home()
-    expect(wrapper.text()).toContain('Next event')
+    const block = wrapper.get('section[aria-labelledby="next-events-title"]')
+    await vi.waitFor(() => expect(block.findAll('li')).toHaveLength(2))
+    const rows = block.findAll('li a')
+    expect(rows.map(a => a.attributes('href'))).toEqual(['/calendar/s1', '/calendar/s2'])
+    expect(rows.map(a => a.text().match(/U1[46]/)?.[0])).toEqual(['U14', 'U16'])
+    expect(block.findAll('a').map(a => a.attributes('href'))).toContain('/calendar')
     expect(wrapper.text()).not.toContain('No team with a season in progress.')
+  })
+
+  it('shows the empty block to an admin, who does not depend on the teams read', async () => {
+    login(admin)
+    useUnitStore().hasTeams = true
+    seasonsStatus = 500
+    const wrapper = await home()
+    expect(wrapper.text()).toContain('No event planned.')
+    expect(wrapper.text()).toContain('When one of your teams plans an event')
+    expect(wrapper.text()).not.toContain('Try again')
   })
 
   it('shows the error and no message when the team read fails', async () => {

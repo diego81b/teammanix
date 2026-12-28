@@ -1280,7 +1280,7 @@ const en: typeof it = {
   home: {
     title: 'Home',
     greeting: 'Hello, {name}',
-    nextTitle: 'Next event',
+    nextTitle: 'Next events',
     nextEmpty: 'No event planned.',
     nextEmptyHint: 'When one of your teams plans an event, you will see it here.',
     openCalendar: 'Open the calendar',

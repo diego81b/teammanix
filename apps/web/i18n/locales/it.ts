@@ -1284,7 +1284,7 @@ const it = {
   home: {
     title: 'Home',
     greeting: 'Ciao, {name}',
-    nextTitle: 'Prossimo evento',
+    nextTitle: 'Prossimi eventi',
     nextEmpty: 'Nessun evento in programma.',
     nextEmptyHint: 'Quando una delle tue squadre pianificherà un evento, lo vedrai qui.',
     openCalendar: 'Apri il calendario',
