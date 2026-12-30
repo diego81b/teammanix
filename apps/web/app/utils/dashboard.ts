@@ -1,4 +1,4 @@
-import type { SeasonStatus } from '../types/api'
+import type { CallupToSend, MyCallupItems, PendingAnswer, SeasonStatus } from '../types/api'
 
 export type HomeView = 'loading' | 'first-steps' | 'admin' | 'member' | 'member-no-team'
 
@@ -18,3 +18,13 @@ export const firstSteps = (): { key: 'team' | 'season' | 'invite', to?: string }
   { key: 'season' },
   { key: 'invite', to: '/invitations' },
 ]
+
+export type WaitingItem = { key: string, to: string } & ({ kind: 'answer', event: PendingAnswer } | { kind: 'send', event: CallupToSend })
+
+export function waitingItems({ answers, toSend }: MyCallupItems): WaitingItem[] {
+  const row = (kind: WaitingItem['kind'], id: string) => ({ key: `${kind}-${id}`, to: `/events/${id}/callup` })
+  return [
+    ...answers.map(event => ({ ...row('answer', event.id), kind: 'answer' as const, event })),
+    ...toSend.map(event => ({ ...row('send', event.id), kind: 'send' as const, event })),
+  ]
+}

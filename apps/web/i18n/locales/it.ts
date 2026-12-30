@@ -1288,6 +1288,12 @@ const it = {
     nextEmpty: 'Nessun evento in programma.',
     nextEmptyHint: 'Quando una delle tue squadre pianificherà un evento, lo vedrai qui.',
     openCalendar: 'Apri il calendario',
+    waiting: {
+      title: 'Da fare',
+      empty: 'Niente in attesa.',
+      answer: 'Rispondi alla convocazione',
+      send: 'Convocazioni da inviare: {n}',
+    },
     firstSteps: {
       title: 'Primi passi',
       text: 'Tre passi per iniziare a usare la società.',

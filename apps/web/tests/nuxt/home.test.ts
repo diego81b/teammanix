@@ -17,8 +17,10 @@ const player: Membership = { ...admin, roles: [] }
 let seasons: { seasonStatus: string }[] = []
 let seasonsStatus = 200
 let upcoming: object[] = []
+let mine: { answers: object[], toSend: object[] } = { answers: [], toSend: [] }
 
 registerEndpoint('/api/calendar/upcoming', () => upcoming)
+registerEndpoint('/api/callups/mine', () => mine)
 registerEndpoint('/api/calendar/teams', () => seasonsStatus === 200
   ? seasons
   : new Response('{}', { status: seasonsStatus, headers: { 'content-type': 'application/json' } }))
@@ -45,6 +47,7 @@ beforeEach(() => {
   seasons = []
   seasonsStatus = 200
   upcoming = []
+  mine = { answers: [], toSend: [] }
 })
 
 describe('home', () => {
@@ -82,6 +85,26 @@ describe('home', () => {
     expect(rows.map(a => a.text().match(/U1[46]/)?.[0])).toEqual(['U14', 'U16'])
     expect(block.findAll('a').map(a => a.attributes('href'))).toContain('/calendar')
     expect(wrapper.text()).not.toContain('No team with a season in progress.')
+    await vi.waitFor(() => expect(wrapper.get('section[aria-labelledby="waiting-title"]').text()).toContain('Nothing is waiting for you.'))
+  })
+
+  it('shows a member what is waiting above the next events, each row naming its team and opening the call-up', async () => {
+    login(player)
+    seasons = [{ seasonStatus: 'active' }]
+    const event = { type: 'training', title: null, opponent: null, venue: null, homeAway: null, start: '2027-01-10T17:00:00.000Z', end: '2027-01-10T18:30:00.000Z' }
+    mine = {
+      answers: [{ ...event, id: 'e1', seasonId: 's1', teamName: 'U14', enrollmentId: 'n1' }],
+      toSend: [{ ...event, id: 'e2', seasonId: 's2', teamName: 'U16', unsent: 7 }],
+    }
+    const wrapper = await home()
+    const block = wrapper.get('section[aria-labelledby="waiting-title"]')
+    await vi.waitFor(() => expect(block.findAll('li')).toHaveLength(2))
+    const rows = block.findAll('li a')
+    expect(rows.map(a => a.attributes('href'))).toEqual(['/events/e1/callup', '/events/e2/callup'])
+    expect(rows[0]!.text()).toContain('U14')
+    expect(rows[1]!.text()).toContain('U16')
+    expect(rows[1]!.text()).toContain('Call-ups to send: 7')
+    expect(wrapper.findAll('section').map(s => s.attributes('aria-labelledby'))).toEqual(['waiting-title', 'next-events-title'])
   })
 
   it('shows the empty block to an admin, who does not depend on the teams read', async () => {
@@ -91,6 +114,7 @@ describe('home', () => {
     const wrapper = await home()
     expect(wrapper.text()).toContain('No event planned.')
     expect(wrapper.text()).toContain('When one of your teams plans an event')
+    expect(wrapper.find('section[aria-labelledby="waiting-title"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Try again')
   })
 

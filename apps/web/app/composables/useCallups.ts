@@ -1,4 +1,4 @@
-import type { AnswerChange, AnswerResult, CallupResponse, CallupRow, CallupsDto, Placement, ReasonDecline } from '../types/api'
+import type { AnswerChange, AnswerResult, CallupResponse, CallupRow, CallupsDto, MyCallupItems, Placement, ReasonDecline } from '../types/api'
 
 /**
  * Call-up of an event (slice 4). Reads follow the role (players get only who is called up); writes need
@@ -7,6 +7,7 @@ import type { AnswerChange, AnswerResult, CallupResponse, CallupRow, CallupsDto,
 export function useCallups() {
   const api = useApi()
   return {
+    mine: () => api<MyCallupItems>('/callups/mine'),
     lists: (eventId: string) => api<CallupsDto>(`/events/${eventId}/callups`),
     /** `confirm` only after the coach accepted a confirmation (declared absence). It never overrides a hard block. */
     add: (eventId: string, enrollmentId: string, confirm = false) =>

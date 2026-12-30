@@ -26,6 +26,8 @@ Code is in English. Italian stays only in user-facing texts (i18n locales, email
 | convocazione | callup | |
 | convocabile | callable | not yet called up, no blocking reason |
 | non convocabile | not callable | has at least one blocking reason (hard or confirm) |
+| convocazione in attesa di risposta | pending answer | sent to a player, not answered yet; `answers` in `GET /callups/mine` |
+| convocazione da inviare | call-up to send | call-ups of an event not sent yet (`notifiedAt` null), counted per event; `toSend` in `GET /callups/mine` |
 | titolare / panchina | starter / bench | `Placement`, only for sports with `starterBench` |
 | presenza | attendance | |
 | squalifica | suspension | |

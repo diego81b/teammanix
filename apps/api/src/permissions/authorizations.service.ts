@@ -51,6 +51,18 @@ export class AuthorizationsService {
     return can(sourcesFrom(a.roles, staff), row?.diff ?? {}, policy, target);
   }
 
+  async teamsWith(a: AuthContext, policy: PolicyKey, teamIds: string[]): Promise<Set<string>> {
+    if (teamIds.length === 0) return new Set();
+    const clubId = a.clubId as string;
+    const [teams, staff, row] = await Promise.all([
+      this.em.find(Team, { id: { $in: teamIds }, club: clubId }, { filters: false }),
+      this.enrollmentsStaff(a),
+      this.em.findOne(Membership, { user: a.userId, club: clubId }, { filters: false }),
+    ]);
+    const sources = sourcesFrom(a.roles, staff);
+    return new Set(teams.filter((t) => can(sources, row?.diff ?? {}, policy, targetFromTeam(t.section?.id ?? null, t.id))).map((t) => t.id));
+  }
+
   /**
    * Whether the target is inside the scope of some role of the person. Who does not see it must get 404, never 403:
    * players of other teams are not even visible to staff.

@@ -26,7 +26,7 @@ export interface CalendarSeasonDto {
 
 const PAGE = 50;
 
-function toEntry(e: Event): CalendarEntryDto {
+export function toEntry(e: Event): CalendarEntryDto {
   return { ...toEventDto(e, e.season.team.id), teamName: e.season.team.name, seasonName: e.season.name, seasonStatus: e.season.status };
 }
 

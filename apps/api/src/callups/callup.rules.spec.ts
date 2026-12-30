@@ -7,6 +7,7 @@ import {
   checkAnswer,
   evaluate,
   expectedInjuryProvider,
+  groupUnsent,
   isChange,
   noCoachAvailable,
   partition,
@@ -331,5 +332,11 @@ describe('suspension provider', () => {
   it('a suspended player goes to the not callable list of the match', () => {
     const row = { enrollmentId: 'a', calledUp: false, reasons: evaluate({ ...fit, suspension: block }, match) };
     expect(partition([row]).notCallable).toHaveLength(1);
+  });
+});
+
+describe('groupUnsent', () => {
+  it('counts the rows of each event', () => {
+    expect(groupUnsent([{ eventId: 'a' }, { eventId: 'b' }, { eventId: 'a' }])).toEqual(new Map([['a', 2], ['b', 1]]));
   });
 });

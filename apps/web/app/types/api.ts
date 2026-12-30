@@ -399,6 +399,19 @@ export interface CalendarEntryDto extends EventDto {
   seasonStatus: SeasonStatus
 }
 
+export interface PendingAnswer extends CalendarEntryDto {
+  enrollmentId: string
+}
+
+export interface CallupToSend extends CalendarEntryDto {
+  unsent: number
+}
+
+export interface MyCallupItems {
+  answers: PendingAnswer[]
+  toSend: CallupToSend[]
+}
+
 /** A team season whose calendar the person can open. */
 export interface CalendarSeasonDto {
   seasonId: string

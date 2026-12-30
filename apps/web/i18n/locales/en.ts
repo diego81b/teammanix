@@ -1284,6 +1284,12 @@ const en: typeof it = {
     nextEmpty: 'No event planned.',
     nextEmptyHint: 'When one of your teams plans an event, you will see it here.',
     openCalendar: 'Open the calendar',
+    waiting: {
+      title: 'To do',
+      empty: 'Nothing is waiting for you.',
+      answer: 'Answer the call-up',
+      send: 'Call-ups to send: {n}',
+    },
     firstSteps: {
       title: 'First steps',
       text: 'Three steps to start using your club.',

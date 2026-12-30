@@ -1284,6 +1284,12 @@ const fr: typeof it = {
     nextEmpty: 'Aucun événement prévu.',
     nextEmptyHint: 'Quand l\'une de vos équipes planifiera un événement, vous le verrez ici.',
     openCalendar: 'Ouvrir le calendrier',
+    waiting: {
+      title: 'À faire',
+      empty: 'Rien ne vous attend.',
+      answer: 'Répondez à la convocation',
+      send: 'Convocations à envoyer : {n}',
+    },
     firstSteps: {
       title: 'Premiers pas',
       text: 'Trois étapes pour commencer à utiliser votre club.',

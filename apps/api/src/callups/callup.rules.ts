@@ -114,6 +114,12 @@ export function partition<T extends ListRow>(rows: readonly T[]): { calledUp: T[
   return lists;
 }
 
+export function groupUnsent(rows: readonly { eventId: string }[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const { eventId } of rows) counts.set(eventId, (counts.get(eventId) ?? 0) + 1);
+  return counts;
+}
+
 /**
  * What the person sees of the call-up (ANALISI section 6):
  * - manage: has `callups.manage` in the team;
