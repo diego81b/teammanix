@@ -46,6 +46,7 @@ Code is in English. Italian stays only in user-facing texts (i18n locales, email
 | bozza | draft | |
 | profilo sport | sport profile | seed holds codes only |
 | assenza | absence | declared period, dates only, no reason |
+| certificati da controllare | certificates to chase | admin home block: expired, missing and expiring certificates, at most 5 people; `GET /certificates/club-summary`, rule `clubSummary` in `certificate-summary.rules.ts`, admin only |
 
 ## Position codes (football)
 

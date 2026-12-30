@@ -1290,6 +1290,15 @@ const en: typeof it = {
       answer: 'Answer the call-up',
       send: 'Call-ups to send: {n}',
     },
+    certificates: {
+      title: 'Certificates to chase',
+      empty: 'No certificate to chase.',
+      counts: {
+        expired: 'Expired: {n}',
+        missing: 'Missing: {n}',
+        expiring: 'Expiring: {n}',
+      },
+    },
     firstSteps: {
       title: 'First steps',
       text: 'Three steps to start using your club.',

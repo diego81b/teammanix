@@ -1294,6 +1294,15 @@ const it = {
       answer: 'Rispondi alla convocazione',
       send: 'Convocazioni da inviare: {n}',
     },
+    certificates: {
+      title: 'Certificati da controllare',
+      empty: 'Nessun certificato da controllare.',
+      counts: {
+        expired: 'Scaduti: {n}',
+        missing: 'Mancanti: {n}',
+        expiring: 'In scadenza: {n}',
+      },
+    },
     firstSteps: {
       title: 'Primi passi',
       text: 'Tre passi per iniziare a usare la società.',

@@ -569,6 +569,21 @@ export interface CertificateDue {
   daysLeft: number
 }
 
+export interface ClubCertificateRow {
+  personId: string
+  name: string
+  surname: string | null
+  status: 'expired' | 'missing' | 'expiring'
+  expiry: string | null
+  daysLeft: number | null
+  teams: string[]
+}
+
+export interface ClubCertificateSummary {
+  counts: Record<ClubCertificateRow['status'], number>
+  rows: ClubCertificateRow[]
+}
+
 /** A person of the season with declared absences, dates only and merged, for staff, managers and the admin. */
 export interface SeasonAbsences {
   enrollmentId: string

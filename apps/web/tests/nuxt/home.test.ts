@@ -18,7 +18,10 @@ let seasons: { seasonStatus: string }[] = []
 let seasonsStatus = 200
 let upcoming: object[] = []
 let mine: { answers: object[], toSend: object[] } = { answers: [], toSend: [] }
+const nothingDue = () => ({ counts: { expired: 0, missing: 0, expiring: 0 }, rows: [] as object[] })
+let due = nothingDue()
 
+registerEndpoint('/api/certificates/club-summary', () => due)
 registerEndpoint('/api/calendar/upcoming', () => upcoming)
 registerEndpoint('/api/callups/mine', () => mine)
 registerEndpoint('/api/calendar/teams', () => seasonsStatus === 200
@@ -48,6 +51,7 @@ beforeEach(() => {
   seasonsStatus = 200
   upcoming = []
   mine = { answers: [], toSend: [] }
+  due = nothingDue()
 })
 
 describe('home', () => {
@@ -116,6 +120,38 @@ describe('home', () => {
     expect(wrapper.text()).toContain('When one of your teams plans an event')
     expect(wrapper.find('section[aria-labelledby="waiting-title"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Try again')
+    const certificates = wrapper.get('section[aria-labelledby="certificates-title"]').text()
+    expect(certificates).toContain('No certificate to chase.')
+    expect(certificates).not.toContain('Expired:')
+  })
+
+  it('shows an admin the certificate counts and people above the next events, each row linking to the person', async () => {
+    login(admin)
+    useUnitStore().hasTeams = true
+    due = {
+      counts: { expired: 2, missing: 3, expiring: 4 },
+      rows: [
+        { personId: 'p1', name: 'Ugo', surname: 'Neri', status: 'expired', expiry: '2026-03-01', daysLeft: -20, teams: ['U14', 'U16'] },
+        { personId: 'p2', name: 'Ivo', surname: null, status: 'missing', expiry: null, daysLeft: null, teams: ['U18'] },
+        { personId: 'p3', name: 'Ada', surname: 'Blu', status: 'expiring', expiry: '2027-01-20', daysLeft: 12, teams: ['U14'] },
+      ],
+    }
+    const wrapper = await home()
+    const block = wrapper.get('section[aria-labelledby="certificates-title"]')
+    await vi.waitFor(() => expect(block.findAll('li a')).toHaveLength(3))
+    expect(block.text()).toContain('Expired: 2')
+    expect(block.text()).toContain('Missing: 3')
+    expect(block.text()).toContain('Expiring: 4')
+    const rows = block.findAll('li a')
+    expect(rows.map(a => a.attributes('href'))).toEqual(['/people/p1', '/people/p2', '/people/p3'])
+    expect(rows[0]!.text()).toContain('Ugo Neri')
+    expect(rows[0]!.text()).toContain('U14, U16')
+    expect(rows[0]!.text()).toContain('Expired on')
+    expect(rows[0]!.text()).toContain('expired 20 days ago')
+    expect(rows[1]!.text()).toContain('Missing')
+    expect(rows[1]!.text()).not.toMatch(/expire|\d{4}/i)
+    expect(rows[2]!.text()).toContain('Expires on')
+    expect(wrapper.findAll('section').map(s => s.attributes('aria-labelledby'))).toEqual(['certificates-title', 'next-events-title'])
   })
 
   it('shows the error and no message when the team read fails', async () => {

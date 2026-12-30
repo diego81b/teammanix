@@ -2,12 +2,13 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import type { AuthContext } from '../common/auth-context';
-import { AuditAction, EnrollmentType } from '../entities/enums';
+import { AuditAction, EnrollmentType, SeasonStatus } from '../entities/enums';
 import { Enrollment } from '../entities/enrollment.entity';
 import { AuthorizationsService } from '../permissions/authorizations.service';
 import { todayIso } from './certificate.rules';
 import { CertificatesService } from './certificates.service';
 import { dueRows, type DueRow } from './certificate-due.rules';
+import { clubSummary, type ClubSummary } from './certificate-summary.rules';
 
 /**
  * Names behind the counts of the weekly digest (GDPR art. 9: the notification carries none). Health data, so the scope
@@ -41,5 +42,21 @@ export class CertificatesDueService {
     );
     await this.audit.register({ action: AuditAction.CERTIFICATE_READ, userId: a.userId, clubId: a.clubId, entity: 'Season', entityId: seasonId });
     return rows;
+  }
+
+  async club(a: AuthContext): Promise<ClubSummary> {
+    const enrollments = await this.em.find(
+      Enrollment,
+      { season: { status: SeasonStatus.ACTIVE }, type: EnrollmentType.PLAYER, endedAt: null, person: { disabledAt: null } },
+      { populate: ['person', 'season.team'] },
+    );
+    const expiries = await this.certificates.expiries([...new Set(enrollments.map((e) => e.person.id))]);
+    const summary = clubSummary(
+      enrollments.map((e) => ({ personId: e.person.id, name: e.person.name, surname: e.person.surname, expiry: expiries.get(e.person.id) ?? null, team: e.season.team.name })),
+      todayIso(),
+      5,
+    );
+    await this.audit.register({ action: AuditAction.CERTIFICATE_READ, userId: a.userId, clubId: a.clubId, entity: 'Club', entityId: a.clubId! });
+    return summary;
   }
 }

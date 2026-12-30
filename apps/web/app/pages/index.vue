@@ -13,6 +13,7 @@
     <p v-if="waiting" class="text-sm text-muted" role="status">{{ $t('common.loading') }}</p>
 
     <DashboardWaitingBlock v-if="view === 'member'" />
+    <DashboardCertificatesBlock v-if="view === 'admin'" />
     <DashboardFirstSteps v-if="view === 'first-steps'" />
     <p v-else-if="view === 'member-no-team'">{{ $t('home.noTeam.text') }}</p>
     <DashboardNextEventsBlock v-else-if="view !== 'loading'" />

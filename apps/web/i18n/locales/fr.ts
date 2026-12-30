@@ -1290,6 +1290,15 @@ const fr: typeof it = {
       answer: 'Répondez à la convocation',
       send: 'Convocations à envoyer : {n}',
     },
+    certificates: {
+      title: 'Certificats à relancer',
+      empty: 'Aucun certificat à relancer.',
+      counts: {
+        expired: 'Expirés : {n}',
+        missing: 'Manquants : {n}',
+        expiring: 'Bientôt expirés : {n}',
+      },
+    },
     firstSteps: {
       title: 'Premiers pas',
       text: 'Trois étapes pour commencer à utiliser votre club.',

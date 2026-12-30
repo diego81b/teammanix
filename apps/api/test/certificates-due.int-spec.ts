@@ -1,4 +1,5 @@
 import { AuditLog } from '../src/entities/audit-log.entity';
+import { Club } from '../src/entities/club.entity';
 import { SportProfile } from '../src/entities/sport-profile.entity';
 import { Environment, startEnvironment, createTeams, roleId } from './helpers';
 
@@ -80,7 +81,7 @@ describe('certificates due, for staff', () => {
     expect((await t.req('POST', `/people/${eva.personId}/disable`, { token: admin })).status).toBe(200);
     expect((await t.req('POST', `/enrollments/${fio.enrollmentId}/close`, { token: admin })).status).toBe(200);
     for (const x of [t1, t2]) expect((await t.req('POST', `/seasons/${x.seasonId}/active`, { token: admin })).status).toBe(200);
-    return { admin, t1, t2, coach, assistant, trainer, coach2, mate, anna, bea };
+    return { admin, t1, t2, coach, assistant, trainer, coach2, mate, anna, bea, member };
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const names = (rows: any[]) => rows.map((r) => r.name);
@@ -163,4 +164,51 @@ describe('certificates due, for staff', () => {
     expect(await Promise.all([s.admin, s.coach.token, s.assistant.token].map(flag))).toEqual([true, true, true]);
     expect(await Promise.all([s.trainer.token, s.mate.token, s.coach2.token].map(flag))).toEqual([false, false, false]);
   });
+
+  const summary = (token: string | undefined) => t.req('GET', '/certificates/club-summary', { token });
+  const clubIdOf = async (tag: string) => (await t.orm.em.fork().findOneOrFail(Club, { name: `Club ${tag}` }, { filters: false })).id;
+
+  it('gives the admin the counts and at most 5 people over the whole club, with only the contract fields', async () => {
+    const s = await club('cs1');
+    await post(s.admin, `/seasons/${s.t2.seasonId}/enrollments`, { personId: s.bea.personId, type: 'player' });
+    for (const name of ['hugo', 'ivan']) await s.member(s.t1.seasonId, name, 'player', { account: false });
+    const draft = await post(s.admin, `/teams/${s.t1.teamId}/seasons`, { name: 'Next', startDate: day(401), endDate: day(700) });
+    await s.member(draft.id, 'ada', 'player', { account: false });
+    const r = await summary(s.admin);
+    expect(r.status).toBe(200);
+    expect(r.body.counts).toEqual({ expired: 1, missing: 3, expiring: 2 });
+    expect(names(r.body.rows)).toEqual(['bea', 'dora', 'hugo', 'ivan', 'gina']);
+    expect(Object.keys(r.body.rows[0]).sort()).toEqual(['daysLeft', 'expiry', 'name', 'personId', 'status', 'surname', 'teams']);
+    expect(r.body.rows[0]).toMatchObject({ personId: s.bea.personId, status: 'expired', expiry: day(-5), daysLeft: -5, teams: ['T1', 'T2'] });
+
+    expect((await t.req('POST', `/seasons/${s.t2.seasonId}/close`, { token: s.admin })).status).toBe(200);
+    const after = (await summary(s.admin)).body;
+    expect(after.counts).toEqual({ expired: 1, missing: 3, expiring: 1 });
+    expect(after.rows[0].teams).toEqual(['T1']);
+    expect(names(after.rows)).toEqual(['bea', 'dora', 'hugo', 'ivan', 'anna']);
+  });
+
+  it('refuses the club read to a coach and a player, with no audit row', async () => {
+    const s = await club('cs2');
+    for (const token of [s.coach.token, s.mate.token]) {
+      const r = await summary(token);
+      expect([r.status, r.body.code]).toEqual([403, 'ADMIN_ONLY']);
+    }
+    expect((await summary(undefined)).status).toBe(401);
+    expect(await readsOf(await clubIdOf('cs2'))).toHaveLength(0);
+  });
+
+  it('writes one audit row on the club for each club read, with no content, also with nothing due', async () => {
+    const s = await club('cs3');
+    const clubId = await clubIdOf('cs3');
+    await summary(s.admin);
+    expect(await readsOf(clubId)).toHaveLength(1);
+    for (const x of [s.t1, s.t2]) expect((await t.req('POST', `/seasons/${x.seasonId}/close`, { token: s.admin })).status).toBe(200);
+    expect((await summary(s.admin)).body).toEqual({ counts: { expired: 0, missing: 0, expiring: 0 }, rows: [] });
+    const rows = await readsOf(clubId);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(row).toMatchObject({ entity: 'Club', meta: null });
+    expect(await readsOf(s.t1.seasonId)).toHaveLength(0);
+  });
+
 });
